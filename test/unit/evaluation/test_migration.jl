@@ -1,6 +1,6 @@
 @testitem "Test migration" begin
-    using SymbolicRegression
-    using SymbolicRegression: strip_metadata
+    using MyPySR
+    using MyPySR: strip_metadata
     using DynamicExpressions: get_tree
     using Test
     using Random: seed!
@@ -25,7 +25,7 @@
     )
     ex = strip_metadata(ex, options, dataset)
 
-    SymbolicRegression.MigrationModule.migrate!(
+    MyPySR.MigrationModule.migrate!(
         [PopMember(ex, 0.0, Inf, options; deterministic=false)] => population1,
         options;
         frac=0.5,

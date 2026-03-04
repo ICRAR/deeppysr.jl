@@ -26,7 +26,7 @@ if startswith(TEST_GROUP, "integration/")
         filter = ti -> startswith(ti.filename, integration_dir), verbose = true
     )
 else
-    @testset "SymbolicRegression.jl" begin
+    @testset "MyPySR.jl" begin
         test_dir = joinpath(@__DIR__, TEST_GROUP)
 
         if !isdir(test_dir)

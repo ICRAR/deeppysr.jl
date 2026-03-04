@@ -1,5 +1,5 @@
 @testitem "Test turbo NaN with LoopVectorization" begin
-    using SymbolicRegression
+    using MyPySR
     using LoopVectorization
 
     bad_op(x::T) where {T} = (x >= 0) ? x : T(0)

@@ -1,6 +1,6 @@
 @testitem "Generic interface tests" begin
-    using SymbolicRegression
-    using SymbolicRegression: SRTestRegressor, MultitargetSRTestRegressor
+    using MyPySR
+    using MyPySR: SRTestRegressor, MultitargetSRTestRegressor
     using MLJTestInterface: MLJTestInterface as MTI
     include(joinpath(@__DIR__, "..", "..", "..", "..", "test_params.jl"))
 

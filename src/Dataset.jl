@@ -10,7 +10,7 @@ using ...InterfaceDynamicQuantitiesModule: get_si_units, get_sym_units
 """
     Dataset{T<:DATA_TYPE,L<:LOSS_TYPE}
 
-Abstract type for all dataset types in SymbolicRegression.jl.
+Abstract type for all dataset types in MyPySR.jl.
 """
 abstract type Dataset{T<:DATA_TYPE,L<:LOSS_TYPE} end
 

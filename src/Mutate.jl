@@ -27,6 +27,7 @@ using ..MutationFunctionsModule:
     mutate_constant,
     mutate_operator,
     mutate_feature,
+    prune_variable,
     swap_operands,
     append_random_op,
     prepend_random_op,
@@ -103,7 +104,8 @@ function condition_mutation_weights!(
     member::P,
     options::AbstractOptions,
     curmaxsize::Int,
-    nfeatures::Int,
+    nfeatures::Int;
+    iteration::Int=0,
 ) where {T,L,N<:AbstractExpression,P<:PopMember{T,L,N}}
     tree = get_tree(member.tree)
     if !preserve_sharing(typeof(member.tree))
@@ -150,6 +152,22 @@ function condition_mutation_weights!(
         weights.simplify = 0.0
     end
 
+    # Schedule pruning of variables based on options and iteration
+    if (hasproperty(options, :variable_prune_max) && hasproperty(options, :variable_prune_start) && hasproperty(options, :variable_prune_ramp))
+        max_mult = options.variable_prune_max
+        max_mult <= 0.0 || begin
+            start = options.variable_prune_start
+            ramp = max(1, options.variable_prune_ramp)
+            t = iteration < start ? 0.0 : min(1.0, (iteration - start) / ramp)
+            # Only adjust if weights has the field
+            if hasfield(typeof(weights), :prune_variable)
+                base_prune = getfield(weights, :prune_variable)
+                # Scale the base prune weight by schedule fraction and max multiplier
+                setfield!(weights, :prune_variable, base_prune * (t * max_mult))
+            end
+        end
+    end
+
     return nothing
 end
 
@@ -179,7 +197,8 @@ end
     running_search_statistics::RunningSearchStatistics,
     options::AbstractOptions;
     tmp_recorder::RecordType,
-)::Tuple{
+    iteration::Int=0,
+    )::Tuple{
     P,Bool,Float64
 } where {T,L,D<:Dataset{T,L},N<:AbstractExpression{T},P<:PopMember{T,L,N}}
     parent_ref = member.ref
@@ -192,7 +211,7 @@ end
 
     weights = copy(options.mutation_weights)
 
-    condition_mutation_weights!(weights, member, options, curmaxsize, nfeatures)
+    condition_mutation_weights!(weights, member, options, curmaxsize, nfeatures; iteration=iteration)
 
     mutation_choice = sample_mutation(weights)
 
@@ -459,6 +478,20 @@ function mutate!(
 ) where {N<:AbstractExpression,P<:PopMember}
     tree = mutate_feature(tree, nfeatures)
     @recorder recorder["type"] = "mutate_feature"
+    return MutationResult{N,P}(; tree=tree)
+end
+
+function mutate!(
+    tree::N,
+    member::P,
+    ::Val{:prune_variable},
+    ::AbstractMutationWeights,
+    options::AbstractOptions;
+    recorder::RecordType,
+    kws...,
+) where {N<:AbstractExpression,P<:PopMember}
+    tree = prune_variable(tree, options)
+    @recorder recorder["type"] = "prune_variable"
     return MutationResult{N,P}(; tree=tree)
 end
 

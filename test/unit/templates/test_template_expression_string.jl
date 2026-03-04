@@ -1,5 +1,5 @@
 @testitem "template expression color function" begin
-    using SymbolicRegression.TemplateExpressionModule: _colors
+    using MyPySR.TemplateExpressionModule: _colors
 
     # Test empty case
     @test _colors(Val(0)) == ()
@@ -21,7 +21,7 @@
 end
 
 @testitem "template expression string representation" begin
-    using SymbolicRegression
+    using MyPySR
     using StyledStrings: @styled_str, annotatedstring, AnnotatedString
     using DynamicExpressions: string_tree
 

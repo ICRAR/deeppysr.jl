@@ -1,6 +1,6 @@
 @testitem "template expression parameter mutation" begin
-    using SymbolicRegression
-    using SymbolicRegression.MutationFunctionsModule: mutate_constant
+    using MyPySR
+    using MyPySR.MutationFunctionsModule: mutate_constant
     using Random: MersenneTwister
     using DynamicExpressions: get_metadata
 

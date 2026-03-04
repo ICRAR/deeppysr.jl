@@ -1,5 +1,5 @@
 @testitem "Test custom operators" begin
-    using SymbolicRegression
+    using MyPySR
     using Random
 
     # Test that we can work with custom operators:
@@ -26,7 +26,7 @@
     # Now, test that we can work with operators defined in modules
     module A
 
-    using SymbolicRegression
+    using MyPySR
     using Random
 
     function my_func_a(x::T, y::T) where {T<:Real}

@@ -1,12 +1,14 @@
-name = "SymbolicRegression"
-uuid = "8254be44-1295-4e6a-a16d-46603ac705cb"
+name = "MyPySR"
+uuid = "41c9c473-e88c-4087-b812-beb75d399f3d"
 version = "2.0.0-alpha.8"
 authors = ["MilesCranmer <miles.cranmer@gmail.com>"]
 
 [deps]
 ADTypes = "47edcb42-4c32-4615-8424-f2b9edc5f35b"
+CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
 Compat = "34da2185-b29b-5c13-b0c7-acf172513d20"
 ConstructionBase = "187b0558-2788-49d3-abe0-74a17ed4e7c9"
+DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
 Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
 DebugAdapter = "17994d07-08fe-42cc-bc1b-7af499b1ea47"
 Debugger = "31a5f54b-26ea-5ae9-a837-f05ce5417438"
@@ -42,15 +44,17 @@ Mooncake = "da2b9cff-9c12-43a0-ae48-6db2b0edb7d6"
 SymbolicUtils = "d1185830-fcd6-423d-90d6-eec64667417b"
 
 [extensions]
-SymbolicRegressionEnzymeExt = "Enzyme"
-SymbolicRegressionJSON3Ext = "JSON3"
-SymbolicRegressionMooncakeExt = "Mooncake"
-SymbolicRegressionSymbolicUtilsExt = "SymbolicUtils"
+MyPySREnzymeExt = "Enzyme"
+MyPySRJSON3Ext = "JSON3"
+MyPySRMooncakeExt = "Mooncake"
+MyPySRSymbolicUtilsExt = "SymbolicUtils"
 
 [compat]
 ADTypes = "^1.4.0"
+CSV = "0.10.16"
 Compat = "^4.16"
 ConstructionBase = "1.0.0 - 1.5.6, 1.5.8 - 1"
+DataFrames = "1.8.1"
 Dates = "1"
 DebugAdapter = "3.1.0"
 Debugger = "0.7.16"

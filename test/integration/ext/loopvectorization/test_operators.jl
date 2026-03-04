@@ -1,6 +1,6 @@
 @testitem "Generic operator tests" begin
-    using SymbolicRegression
-    using SymbolicRegression:
+    using MyPySR
+    using MyPySR:
         plus,
         sub,
         mult,
@@ -76,9 +76,9 @@
 end
 
 @testitem "Built-in operators pass validation" begin
-    using SymbolicRegression
-    using SymbolicRegression: plus, sub, mult, square, cube, neg, relu, greater, less
-    using SymbolicRegression: greater_equal, less_equal, logical_or, logical_and, cond
+    using MyPySR
+    using MyPySR: plus, sub, mult, square, cube, neg, relu, greater, less
+    using MyPySR: greater_equal, less_equal, logical_or, logical_and, cond
 
     types_to_test = [Float16, Float32, Float64, BigFloat]
     options = Options(;
@@ -131,10 +131,10 @@ end
     )
 
     for T in types_to_test
-        @test_nowarn SymbolicRegression.assert_operators_well_defined(T, options)
+        @test_nowarn MyPySR.assert_operators_well_defined(T, options)
     end
 
-    using SymbolicRegression.CoreModule.OptionsModule: inverse_opmap
+    using MyPySR.CoreModule.OptionsModule: inverse_opmap
 
     # Test inverse mapping for comparison operators
     @test inverse_opmap(greater) == (>)
@@ -144,8 +144,8 @@ end
 end
 
 @testitem "Built-in operators pass validation for complex numbers" begin
-    using SymbolicRegression
-    using SymbolicRegression: plus, sub, mult, square, cube, neg
+    using MyPySR
+    using MyPySR: plus, sub, mult, square, cube, neg
 
     types_to_test = [ComplexF16, ComplexF32, ComplexF64]
     options = Options(;
@@ -153,40 +153,40 @@ end
         unary_operators=[square, cube, log, log2, log10, log1p, sqrt, acosh, neg],
     )
     for T in types_to_test
-        @test_nowarn SymbolicRegression.assert_operators_well_defined(T, options)
+        @test_nowarn MyPySR.assert_operators_well_defined(T, options)
     end
 end
 
 @testitem "Incompatibilities are caught" begin
-    using SymbolicRegression
-    using SymbolicRegression: greater
+    using MyPySR
+    using MyPySR: greater
 
     options = Options(; binary_operators=[greater])
-    @test_throws ErrorException SymbolicRegression.assert_operators_well_defined(
+    @test_throws ErrorException MyPySR.assert_operators_well_defined(
         ComplexF64, options
     )
-    @test_throws "complex plane" SymbolicRegression.assert_operators_well_defined(
+    @test_throws "complex plane" MyPySR.assert_operators_well_defined(
         ComplexF64, options
     )
 end
 
 @testitem "Operators with wrong type fail" begin
-    using SymbolicRegression
+    using MyPySR
 
     my_bad_op(x) = 1.0f0
     options = Options(; binary_operators=[], unary_operators=[my_bad_op])
-    @test_throws ErrorException SymbolicRegression.assert_operators_well_defined(
+    @test_throws ErrorException MyPySR.assert_operators_well_defined(
         Float64, options
     )
-    @test_throws "returned an output of type" SymbolicRegression.assert_operators_well_defined(
+    @test_throws "returned an output of type" MyPySR.assert_operators_well_defined(
         Float64, options
     )
-    @test_nowarn SymbolicRegression.assert_operators_well_defined(Float32, options)
+    @test_nowarn MyPySR.assert_operators_well_defined(Float32, options)
 end
 
 @testitem "Turbo mode matches regular mode" begin
-    using SymbolicRegression
-    using SymbolicRegression:
+    using MyPySR
+    using MyPySR:
         Node,
         plus,
         sub,
@@ -240,8 +240,8 @@ end
 end
 
 @testitem "Safe operators are compatible with ForwardDiff" begin
-    using SymbolicRegression
-    using SymbolicRegression:
+    using MyPySR
+    using MyPySR:
         safe_log,
         safe_log2,
         safe_log10,
@@ -299,8 +299,8 @@ end
 end
 
 @testitem "user_provided_operators applies safe operator mappings" begin
-    using SymbolicRegression
-    using SymbolicRegression: safe_log, safe_pow, safe_sqrt
+    using MyPySR
+    using MyPySR: safe_log, safe_pow, safe_sqrt
     using DynamicExpressions: OperatorEnum
 
     # Test that when user_provided_operators=true, operators get mapped through opmap

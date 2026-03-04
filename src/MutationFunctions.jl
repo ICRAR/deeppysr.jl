@@ -182,6 +182,29 @@ function mutate_feature(
     return tree
 end
 
+"""Randomly remove/replace a variable leaf with a constant (pruning).
+   This helps gradually remove variables from expressions."""
+function prune_variable(
+    ex::AbstractExpression{T}, options::AbstractOptions, rng::AbstractRNG=default_rng()
+) where {T<:DATA_TYPE}
+    tree, context = get_contents_for_mutation(ex, rng)
+    ex = with_contents_for_mutation(ex, prune_variable(tree, options, rng), context)
+    return ex
+end
+function prune_variable(
+    tree::AbstractExpressionNode{T}, options::AbstractOptions, rng::AbstractRNG=default_rng()
+) where {T<:DATA_TYPE}
+    # If there are no variable leaves, nothing to prune
+    !any(node -> node.degree == 0 && !node.constant, tree) && return tree
+
+    node = rand(rng, NodeSampler(; tree, filter=t -> (t.degree == 0 && !t.constant)))
+
+    # Replace the variable node with a sampled constant leaf
+    newnode = constructorof(typeof(node))(T; val=sample_value(rng, T, options))
+    set_node!(node, newnode)
+    return tree
+end
+
 """Add a random unary/binary operation to the end of a tree"""
 function append_random_op(
     ex::AbstractExpression{T},
@@ -197,15 +220,17 @@ function append_random_op(
     return ex
 end
 @generated function append_random_op(
-    tree::AbstractExpressionNode{T,D},
+    tree::AbstractExpressionNode{T},
     options::AbstractOptions,
     nfeatures::Int,
     rng::AbstractRNG=default_rng(),
-) where {T<:DATA_TYPE,D}
+) where {T<:DATA_TYPE}
+    NOPS = fieldtype(options, :nops)
+    D = length(NOPS.parameters)
     quote
         node = _sample_leaf(rng, tree)
 
-        @assert D == length(options.nops)
+        @assert $D == length(options.nops)
         csum = (0, cumsum(options.nops)...)
         scaled_rand = rand(rng) * last(csum)
         # COV_EXCL_START
@@ -241,11 +266,13 @@ function insert_random_op(
     return ex
 end
 @generated function insert_random_op(
-    tree::AbstractExpressionNode{T,D},
+    tree::AbstractExpressionNode{T},
     options::AbstractOptions,
     nfeatures::Int,
     rng::AbstractRNG=default_rng(),
-) where {T<:DATA_TYPE,D}
+) where {T<:DATA_TYPE}
+    NOPS = fieldtype(options, :nops)
+    D = length(NOPS.parameters)
     quote
         node = rand(rng, NodeSampler(; tree))
         csum = (0, cumsum(options.nops)...)
@@ -287,13 +314,15 @@ function prepend_random_op(
 end
 
 @generated function prepend_random_op(
-    tree::AbstractExpressionNode{T,D},
+    tree::AbstractExpressionNode{T},
     options::AbstractOptions,
     nfeatures::Int,
     rng::AbstractRNG=default_rng(),
-) where {T<:DATA_TYPE,D}
+) where {T<:DATA_TYPE}
+    NOPS = fieldtype(options, :nops)
+    D = length(NOPS.parameters)
     quote
-        @assert D == length(options.nops)
+        @assert $D == length(options.nops)
         csum = (0, cumsum(options.nops)...)
         scaled_rand = rand(rng) * last(csum)
 
@@ -399,12 +428,14 @@ end
 
 @generated function _make_node(
     arity::Int,
-    proto::AbstractExpressionNode{<:Any,D},
+    proto::AbstractExpressionNode{<:Any},
     nfeatures::Int,
     ::Type{T},
     options::AbstractOptions,
     rng::AbstractRNG,
-) where {T,D}
+) where {T}
+    NOPS = fieldtype(options, :nops)
+    D = length(NOPS.parameters)
     quote
         # COV_EXCL_START
         Base.Cartesian.@nif(

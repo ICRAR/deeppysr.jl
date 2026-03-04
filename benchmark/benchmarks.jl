@@ -1,11 +1,11 @@
 using BenchmarkTools
-using SymbolicRegression, BenchmarkTools, Random
-using SymbolicRegression.AdaptiveParsimonyModule: RunningSearchStatistics
-using SymbolicRegression.MutateModule: next_generation
-using SymbolicRegression.RecorderModule: RecordType
-using SymbolicRegression.PopulationModule: best_of_sample
-using SymbolicRegression.ConstantOptimizationModule: optimize_constants
-using SymbolicRegression.CheckConstraintsModule: check_constraints
+using MyPySR, BenchmarkTools, Random
+using MyPySR.AdaptiveParsimonyModule: RunningSearchStatistics
+using MyPySR.MutateModule: next_generation
+using MyPySR.RecorderModule: RecordType
+using MyPySR.PopulationModule: best_of_sample
+using MyPySR.ConstantOptimizationModule: optimize_constants
+using MyPySR.CheckConstraintsModule: check_constraints
 using Bumper, LoopVectorization
 
 function create_search_benchmark()
@@ -193,10 +193,10 @@ function create_utils_benchmark()
         s
     end
 
-    if isdefined(SymbolicRegression.MutationFunctionsModule, :randomly_rotate_tree!)
+    if isdefined(MyPySR.MutationFunctionsModule, :randomly_rotate_tree!)
         suite["randomly_rotate_tree_x10"] = @benchmarkable(
             foreach(trees) do tree
-                SymbolicRegression.MutationFunctionsModule.randomly_rotate_tree!(tree)
+                MyPySR.MutationFunctionsModule.randomly_rotate_tree!(tree)
             end,
             setup = (
                 T=Float64;
@@ -211,7 +211,7 @@ function create_utils_benchmark()
 
     suite["insert_random_op_x10"] = @benchmarkable(
         foreach(trees) do tree
-            SymbolicRegression.MutationFunctionsModule.insert_random_op(
+            MyPySR.MutationFunctionsModule.insert_random_op(
                 tree, $options, nfeatures
             )
         end,

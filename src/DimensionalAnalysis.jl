@@ -198,12 +198,12 @@ end
 end
 
 function violates_dimensional_constraints_dispatch(
-    tree::AbstractExpressionNode{T,D},
+    tree::AbstractExpressionNode{T},
     x_units::Vector{Q},
     x::AbstractVector{T},
     operators,
     allow_wildcards,
-) where {T,Q<:AbstractQuantity{T},D}
+) where {T,Q<:AbstractQuantity{T}}
     #! format: off
     return tree_mapreduce(
         leaf -> deg0_eval(x, x_units, leaf, allow_wildcards)::WildcardQuantity{Q},

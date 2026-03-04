@@ -1,12 +1,12 @@
 @testitem "Test ParamVector setindex!" begin
-    using SymbolicRegression: ParamVector
+    using MyPySR: ParamVector
 
     pv = ParamVector([1.0, 2.0])
     @test_throws "ParamVector should be treated as read-only" pv[1] = 3.0
 end
 
 @testitem "Test deprecated num_features warning" begin
-    using SymbolicRegression
+    using MyPySR
     using Test: @test_warn
 
     structure = TemplateStructure{(:f,)}(
@@ -17,7 +17,7 @@ end
 end
 
 @testitem "Test invalid combiner functions" begin
-    using SymbolicRegression
+    using MyPySR
 
     # Test error for invalid combiner function (no params)
     @test_throws(
@@ -36,8 +36,8 @@ end
 end
 
 @testitem "Test get_variable_names" begin
-    using SymbolicRegression
-    using SymbolicRegression: Node
+    using MyPySR
+    using MyPySR: Node
     using DynamicExpressions: OperatorEnum, get_variable_names
 
     operators = Options().operators
@@ -51,8 +51,8 @@ end
 end
 
 @testitem "Test parameter handling in scalar constants" begin
-    using SymbolicRegression
-    using SymbolicRegression: Node
+    using MyPySR
+    using MyPySR: Node
     using DynamicExpressions: get_metadata, get_scalar_constants, set_scalar_constants!
 
     operators = Options().operators
@@ -75,8 +75,8 @@ end
 end
 
 @testitem "Test get_tree with parameters error" begin
-    using SymbolicRegression
-    using SymbolicRegression: Node
+    using MyPySR
+    using MyPySR: Node
     using DynamicExpressions: get_tree
 
     operators = Options().operators
@@ -97,8 +97,8 @@ end
 end
 
 @testitem "Test interface for TemplateExpression" begin
-    using SymbolicRegression
-    using SymbolicRegression: TemplateExpression
+    using MyPySR
+    using MyPySR: TemplateExpression
     using DynamicExpressions.InterfacesModule: Interfaces, ExpressionInterface
     using DynamicExpressions: OperatorEnum
 
@@ -121,7 +121,7 @@ end
 end
 
 @testitem "Printing and evaluation of TemplateExpression" begin
-    using SymbolicRegression
+    using MyPySR
 
     structure = TemplateStructure{(:f, :g)}(
         ((; f, g), (x1, x2, x3)) -> sin(f(x1, x2)) + g(x3)^2
@@ -163,7 +163,7 @@ end
 end
 
 @testitem "Test nothing return and type inference for TemplateExpression" begin
-    using SymbolicRegression
+    using MyPySR
     using Test: @inferred
 
     # Create a template expression that divides by x1
@@ -193,7 +193,7 @@ end
 end
 
 @testitem "Test compatibility with power laws" begin
-    using SymbolicRegression
+    using MyPySR
     using DynamicExpressions: OperatorEnum
 
     operators = OperatorEnum(; binary_operators=(+, -, *, /, ^))
@@ -212,8 +212,8 @@ end
 end
 
 @testitem "Test constraints checking in TemplateExpression" begin
-    using SymbolicRegression
-    using SymbolicRegression: CheckConstraintsModule as CC
+    using MyPySR
+    using MyPySR: CheckConstraintsModule as CC
 
     # Create a template expression with nested exponentials
     options = Options(;
@@ -237,7 +237,7 @@ end
 end
 
 @testitem "Test feature constraints in TemplateExpression" begin
-    using SymbolicRegression
+    using MyPySR
     using DynamicExpressions: Node
 
     operators = Options(; binary_operators=(+, -, *, /)).operators
@@ -275,7 +275,7 @@ end
 end
 
 @testitem "Test invalid structure" begin
-    using SymbolicRegression
+    using MyPySR
 
     operators = Options(; binary_operators=(+, -, *, /)).operators
     variable_names = ["x1", "x2", "x3"]
@@ -300,7 +300,7 @@ end
 end
 
 @testitem "Test argument-less template structure" begin
-    using SymbolicRegression
+    using MyPySR
     using DynamicExpressions: OperatorEnum
 
     operators = OperatorEnum(; binary_operators=(+, *, /, -), unary_operators=(sin, cos))
@@ -324,8 +324,8 @@ end
 end
 
 @testitem "Test TemplateExpression with differential operator" begin
-    using SymbolicRegression
-    using SymbolicRegression: D
+    using MyPySR
+    using MyPySR: D
     using DynamicExpressions: OperatorEnum
 
     operators = OperatorEnum(; binary_operators=(+, -, *, /), unary_operators=(sin, cos))
@@ -346,7 +346,7 @@ end
 end
 
 @testitem "Test literal_pow with ValidVector" begin
-    using SymbolicRegression: ValidVector
+    using MyPySR: ValidVector
 
     # Test with valid data
     x = ValidVector([2.0, 3.0, 4.0], true)
@@ -366,7 +366,7 @@ end
 end
 
 @testitem "Test nan behavior with argument-less expressions" begin
-    using SymbolicRegression
+    using MyPySR
     using DynamicExpressions: OperatorEnum, Node
 
     operators = OperatorEnum(; binary_operators=(+, *, /, -), unary_operators=(sin, cos))
@@ -385,8 +385,8 @@ end
 end
 
 @testitem "Test higher-order derivatives of safe_log with DynamicDiff" begin
-    using SymbolicRegression
-    using SymbolicRegression: D, safe_log, ValidVector
+    using MyPySR
+    using MyPySR: D, safe_log, ValidVector
     using DynamicExpressions: OperatorEnum
     using ForwardDiff: DimensionMismatch
 
@@ -423,7 +423,7 @@ end
 end
 
 @testitem "Test eval_options with turbo mode" begin
-    using SymbolicRegression
+    using MyPySR
     using DynamicExpressions: OperatorEnum, EvalOptions
     using LoopVectorization: LoopVectorization
 
@@ -449,9 +449,9 @@ end
 end
 
 @testitem "loss_function_expression with expressions and templates" begin
-    using SymbolicRegression
-    using SymbolicRegression: AbstractOptions
-    using SymbolicRegression.LossFunctionsModule: eval_loss
+    using MyPySR
+    using MyPySR: AbstractOptions
+    using MyPySR.LossFunctionsModule: eval_loss
 
     # Define realistic loss functions for testing
     function tree_loss(
@@ -565,9 +565,9 @@ end
 end
 
 @testitem "New batching syntax" begin
-    using SymbolicRegression
-    using SymbolicRegression: Dataset, batch
-    using SymbolicRegression: SubDataset, eval_loss
+    using MyPySR
+    using MyPySR: Dataset, batch
+    using MyPySR: SubDataset, eval_loss
 
     function expr_loss(ex::AbstractExpression, dataset::Dataset, options::Options)
         @test dataset isa SubDataset
@@ -613,7 +613,7 @@ end
 end
 
 @testitem "warning for loss_function with TemplateExpression" begin
-    using SymbolicRegression
+    using MyPySR
 
     @test_warn(
         "You are using `loss_function` with",
@@ -626,8 +626,8 @@ end
 end
 
 @testitem "TemplateExpression guess validation" begin
-    using SymbolicRegression
-    using SymbolicRegression: parse_guesses, Dataset, PopMember
+    using MyPySR
+    using MyPySR: parse_guesses, Dataset, PopMember
 
     # Create test data
     X = Float64[1.0 2.0; 3.0 4.0]
@@ -659,7 +659,7 @@ end
 end
 
 @testitem "Template expression return validation" begin
-    using SymbolicRegression:
+    using MyPySR:
         TemplateReturnError,
         ValidVector,
         ComposableExpression,
@@ -694,9 +694,9 @@ end
 end
 
 @testitem "Test Float32/Float64 type conversion in TemplateExpression" begin
-    using SymbolicRegression
-    using SymbolicRegression: eval_loss
-    using SymbolicRegression.TemplateExpressionModule: _match_input_eltype
+    using MyPySR
+    using MyPySR: eval_loss
+    using MyPySR.TemplateExpressionModule: _match_input_eltype
 
     template = @template_spec(expressions = (f,)) do x1, x2
         0.5 * f(x1, x2)  # 0.5 is Float64 literal

@@ -2,7 +2,7 @@ module PopulationModule
 
 using StatsBase: StatsBase
 using DispatchDoctor: @unstable
-using DynamicExpressions: AbstractExpression, string_tree
+using DynamicExpressions: AbstractExpression, string_tree, parse_expression, with_type_parameters
 using ..CoreModule: AbstractOptions, Options, Dataset, RecordType, DATA_TYPE, LOSS_TYPE
 using ..ComplexityModule: compute_complexity
 using ..LossFunctionsModule: eval_cost, update_baseline_loss!
@@ -46,18 +46,36 @@ function Population(
     else
         npop
     end
-    return Population(
-        [
-            PopMember(
-                dataset,
-                gen_random_tree(nlength, options, nfeatures, T),
-                options;
-                parent=-1,
-                deterministic=options.deterministic,
-            ) for _ in 1:population_size
-        ],
-        population_size,
-    )
+    members = [
+        PopMember(
+            dataset,
+            gen_random_tree(nlength, options, nfeatures, T),
+            options;
+            parent=-1,
+            deterministic=options.deterministic,
+        ) for _ in 1:population_size
+    ]
+
+    # Seed first member to use all features (e.g., x1 + x2 + ...)
+    if nfeatures > 0 && hasproperty(options, :variable_prune_max) && options.variable_prune_max > 0.0
+        varnames = dataset.variable_names[1:nfeatures]
+        guess = join(varnames, " + ")
+        parsed = parse_expression(
+            guess;
+            operators=options.operators,
+            variable_names=dataset.variable_names,
+            node_type=with_type_parameters(options.node_type, T),
+            expression_type=options.expression_type,
+        )
+        try
+            seed_member = PopMember(dataset, parsed, options; parent=-1, deterministic=options.deterministic)
+            members[1] = seed_member
+        catch
+            # If parsing fails for whatever reason, fall back to random population
+        end
+    end
+
+    return Population(members, population_size)
 end
 """
     Population(X::AbstractMatrix{T}, y::AbstractVector{T};
@@ -198,6 +216,7 @@ end
 # Return best 10 examples
 function best_sub_pop(pop::P; topn::Int=10)::P where {P<:Population}
     best_idx = sortperm([pop.members[member].cost for member in 1:(pop.n)])
+    topn = min(topn, pop.n)
     return Population(pop.members[best_idx[1:topn]])
 end
 

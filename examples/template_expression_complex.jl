@@ -3,7 +3,7 @@
 #=
 # Searching with template expressions
 
-Template expressions are a powerful feature in SymbolicRegression.jl that allow you to impose structure
+Template expressions are a powerful feature in MyPySR.jl that allow you to impose structure
 on the symbolic regression search. Rather than searching for a completely free-form expression, you can
 specify a template that combines multiple sub-expressions in a prescribed way.
 
@@ -29,8 +29,8 @@ the components of a particle's motion under magnetic and drag forces. We'll see 
 
 Let's get started!
 =#
-using SymbolicRegression
-using SymbolicRegression: ValidVector
+using MyPySR
+using MyPySR: ValidVector
 using Random
 using MLJBase: machine, fit!, predict, report
 

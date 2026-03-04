@@ -1,6 +1,6 @@
 @testitem "SubDataset properties" begin
-    using SymbolicRegression
-    using SymbolicRegression: batch, SubDataset
+    using MyPySR
+    using MyPySR: batch, SubDataset
     using Random
 
     # Test basic dataset creation
@@ -51,9 +51,9 @@
 end
 
 @testitem "ParametricExpression evaluation with batched datasets" begin
-    using SymbolicRegression
-    using SymbolicRegression: batch
-    using SymbolicRegression.LossFunctionsModule: eval_loss
+    using MyPySR
+    using MyPySR: batch
+    using MyPySR.LossFunctionsModule: eval_loss
     using DynamicExpressions: Node
 
     # Create a dataset with classes
@@ -88,9 +88,9 @@ end
 end
 
 @testitem "eval_loss correctness with batched datasets" begin
-    using SymbolicRegression
-    using SymbolicRegression: batch
-    using SymbolicRegression.LossFunctionsModule: eval_loss
+    using MyPySR
+    using MyPySR: batch
+    using MyPySR.LossFunctionsModule: eval_loss
     using DynamicExpressions: Node
 
     # Create dataset with 2 classes

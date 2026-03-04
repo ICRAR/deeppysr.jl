@@ -270,7 +270,7 @@ const deprecated_options_mapping = Base.ImmutableDict(
 @ignore const DEFAULT_OPTIONS = ()
 
 const OPTION_DESCRIPTIONS = """- `defaults`: What set of defaults to use for `Options`. The default,
-    `nothing`, will simply take the default options from the current version of SymbolicRegression.
+    `nothing`, will simply take the default options from the current version of MyPySR.
     However, you may also select the defaults from an earlier version, such as `v"0.24.5"`.
 - `binary_operators`: Vector of binary operators (functions) to use.
     Each operator should be defined for two input scalars,
@@ -652,6 +652,9 @@ $(OPTION_DESCRIPTIONS)
     terminal_width::Union{Nothing,Integer}=nothing,
     use_recorder::Bool=false,
     recorder_file::AbstractString="pysr_recorder.json",
+    variable_prune_start::Int=0,
+    variable_prune_ramp::Int=100,
+    variable_prune_max::Float32=0.0f0,
     ### Not search options; just construction options:
     define_helper_functions::Bool=true,
     #########################################
@@ -1004,6 +1007,10 @@ $(OPTION_DESCRIPTIONS)
 
     set_mutation_weights = create_mutation_weights(mutation_weights)
 
+    variable_prune_start = something(variable_prune_start, _default_options.variable_prune_start)
+    variable_prune_ramp = something(variable_prune_ramp, _default_options.variable_prune_ramp)
+    variable_prune_max = something(variable_prune_max, _default_options.variable_prune_max)
+
     @assert print_precision > 0
 
     _autodiff_backend = if autodiff_backend isa Union{Nothing,AbstractADType}
@@ -1094,6 +1101,9 @@ $(OPTION_DESCRIPTIONS)
         optimizer_options,
         _autodiff_backend,
         recorder_file,
+        variable_prune_start,
+        variable_prune_ramp,
+        variable_prune_max,
         tournament_selection_p,
         early_stop_condition,
         Val(deprecated_return_state),
@@ -1156,6 +1166,9 @@ function default_options(@nospecialize(version::Union{VersionNumber,Nothing} = n
             # Performance and Parallelization
             batching=false,
             batch_size=50,
+            variable_prune_start=0,
+            variable_prune_ramp=100,
+            variable_prune_max=0.0,
         )
 
     defaults = (;
@@ -1191,6 +1204,9 @@ function default_options(@nospecialize(version::Union{VersionNumber,Nothing} = n
         alpha=3.17,
         perturbation_factor=0.129,
         probability_negate_constant=0.00743,
+        variable_prune_start=0,
+        variable_prune_ramp=100,
+        variable_prune_max=0.0,
         # Tournament Selection
         tournament_selection_n=15,
         tournament_selection_p=0.982,

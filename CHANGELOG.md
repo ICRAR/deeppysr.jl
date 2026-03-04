@@ -4,7 +4,7 @@
 
 # Changelog
 
-## SymbolicRegression.jl v1.0.0
+## MyPySR.jl v1.0.0
 
 New URL: https://ai.damtp.cam.ac.uk/symbolicregression
 
@@ -24,7 +24,7 @@ Summary of major recent changes, described in more detail below:
    - `mutate!` and `AbstractMutationWeights`, for user-defined mutation operators.
    - `AbstractSearchState`, for holding custom metadata during searches.
    - `AbstractOptions` and `AbstractRuntimeOptions`, for customizing pretty much everything else in the library via multiple dispatch. Please make an issue/PR if you would like any particular internal functions be declared `public` to enable stability across versions for your tool.
-   - Many of these were motivated to modularize the implementation of [LaSR](https://github.com/trishullab/LibraryAugmentedSymbolicRegression.jl), an LLM-guided version of SymbolicRegression.jl, so it can sit as a modular layer on top of SymbolicRegression.jl.
+   - Many of these were motivated to modularize the implementation of [LaSR](https://github.com/trishullab/LibraryAugmentedMyPySR.jl), an LLM-guided version of MyPySR.jl, so it can sit as a modular layer on top of MyPySR.jl.
 5. Added TensorBoardLogger.jl and other logging integrations via `SRLogger`
 6. Support for Zygote.jl and Enzyme.jl within the constant optimizer, specified using the `autodiff_backend` option
 7. Other changes:
@@ -47,14 +47,14 @@ Note that some of these features were recently introduced in patch releases sinc
 
 <details>
 
-https://github.com/MilesCranmer/SymbolicRegression.jl/pull/326
+https://github.com/MilesCranmer/MyPySR.jl/pull/326
 
-This is a breaking change in the format of expressions returned by SymbolicRegression. Now, instead of returning a `Node{T}`, SymbolicRegression will return a `Expression{T,Node{T},...}` (both from `equation_search` and from `report(mach).equations`). This type is much more convenient and high-level than the `Node` type, as it includes metadata relevant for the node, such as the operators and variable names.
+This is a breaking change in the format of expressions returned by MyPySR. Now, instead of returning a `Node{T}`, MyPySR will return a `Expression{T,Node{T},...}` (both from `equation_search` and from `report(mach).equations`). This type is much more convenient and high-level than the `Node` type, as it includes metadata relevant for the node, such as the operators and variable names.
 
 This means you can reliably do things like:
 
 ```julia
-using SymbolicRegression: Options, Expression, Node
+using MyPySR: Options, Expression, Node
 
 options = Options(binary_operators=[+, -, *, /], unary_operators=[cos, exp, sin])
 operators = options.operators
@@ -90,7 +90,7 @@ You can access the tree with `get_tree` (guaranteed to return a `Node`), or `get
 
 Template Expressions allow users to define symbolic expressions with a fixed structure, combining multiple sub-expressions under user-specified constraints. This is particularly useful for symbolic regression tasks where domain-specific knowledge or constraints must be imposed on the model's structure.
 
-This also lets you fit vector expressions using SymbolicRegression.jl, where vector components can also be shared!
+This also lets you fit vector expressions using MyPySR.jl, where vector components can also be shared!
 
 A `TemplateExpression` is constructed by specifying:
 
@@ -102,7 +102,7 @@ For example, you can create a `TemplateExpression` that enforces the constraint:
 To do this, we first describe the structure using `TemplateStructure` that takes a single closure function that maps a named tuple of `ComposableExpression` expressions and a tuple of features:
 
 ```julia
-using SymbolicRegression
+using MyPySR
 
 structure = TemplateStructure{(:f, :g)}(
   ((; f, g), (x1, x2, x3)) -> sin(f(x1, x2)) + g(x3)^2
@@ -146,13 +146,13 @@ structure = TemplateStructure{(:f, :g)}(
 
 this is a valid structure!
 
-We can also use this `TemplateExpression` in SymbolicRegression.jl searches!
+We can also use this `TemplateExpression` in MyPySR.jl searches!
 
 <details>
 <summary>For example, say that we want to fit *vector expressions*:</summary>
 
 ```julia
-using SymbolicRegression
+using MyPySR
 using MLJBase: machine, fit!, report
 ```
 
@@ -233,7 +233,7 @@ best_g2 = get_contents(best_expr).g2
 
 <details>
 
-Parametric Expressions are another example of an `AbstractExpression` with additional features than a normal `Expression`. This type allows SymbolicRegression.jl to fit a _parametric functional form_, rather than an expression with fixed constants. This is particularly useful when modeling multiple systems or categories where each may have unique parameters but share a common functional form and certain constants.
+Parametric Expressions are another example of an `AbstractExpression` with additional features than a normal `Expression`. This type allows MyPySR.jl to fit a _parametric functional form_, rather than an expression with fixed constants. This is particularly useful when modeling multiple systems or categories where each may have unique parameters but share a common functional form and certain constants.
 
 A parametric expression is constructed with a tree represented as a `ParametricNode <: AbstractExpressionNode` – this is an alternative type to the usual `Node` type which includes extra fields: `is_parameter::Bool`, and `parameter::UInt16`. A `ParametricExpression` wraps this type and stores the actual parameter matrix (under `.metadata.parameters`) as well as the parameter names (under `.metadata.parameter_names`).
 
@@ -245,7 +245,7 @@ When fitting a `ParametricExpression`, the `expression_options` parameter in `Op
 <summary>Let's see an example of fitting a parametric expression:</summary>
 
 ```julia
-using SymbolicRegression
+using MyPySR
 using Random: MersenneTwister
 using Zygote
 using MLJBase: machine, fit!, predict, report
@@ -307,16 +307,16 @@ best_expr = r.equations[r.best_idx]
 
 v1 introduces several new abstract types to improve extensibility. These allow you to define custom behaviors by leveraging Julia's multiple dispatch system.
 
-**Expression types**: `AbstractExpression`: As explained above, SymbolicRegression now works on `Expression` rather than `Node`, by default. Actually, most internal functions in SymbolicRegression.jl are now defined on `AbstractExpression`, which allows overloading behavior. The expression type used can be modified with the `expression_type` and `node_type` options in `Options`.
+**Expression types**: `AbstractExpression`: As explained above, MyPySR now works on `Expression` rather than `Node`, by default. Actually, most internal functions in MyPySR.jl are now defined on `AbstractExpression`, which allows overloading behavior. The expression type used can be modified with the `expression_type` and `node_type` options in `Options`.
 
 - `expression_type`: By default, this is `Expression`, which simply stores a binary tree (`Node`) as well as the `variable_names::Vector{String}` and `operators::DynamicExpressions.OperatorEnum`. See the implementation of `TemplateExpression` and `ParametricExpression` for examples of what needs to be overloaded.
 - `node_type`: By default, this will be `DynamicExpressions.default_node_type(expression_type)`, which allows `ParametricExpression` to default to `ParametricNode` as the underlying node type.
 
 **Mutation types**: `mutate!(tree::N, member::P, ::Val{S}, mutation_weights::AbstractMutationWeights, options::AbstractOptions; kws...) where {N<:AbstractExpression,P<:PopMember,S}`, where `S` is a symbol representing the type of mutation to perform (where the symbols are taken from the `mutation_weights` fields). This allows you to define new mutation types by subtyping `AbstractMutationWeights` and creating new `mutate!` methods (simply pass the `mutation_weights` instance to `Options` or `SRRegressor`).
 
-**Search states**: `AbstractSearchState`: this is the abstract type for `SearchState` which stores the search process's state (such as the populations and halls of fame). For advanced users, you may wish to overload this to store additional state details. (For example, [LaSR](https://github.com/trishullab/LibraryAugmentedSymbolicRegression.jl) stores some history of the search process to feed the language model.)
+**Search states**: `AbstractSearchState`: this is the abstract type for `SearchState` which stores the search process's state (such as the populations and halls of fame). For advanced users, you may wish to overload this to store additional state details. (For example, [LaSR](https://github.com/trishullab/LibraryAugmentedMyPySR.jl) stores some history of the search process to feed the language model.)
 
-**Global options and full customization**: `AbstractOptions` and `AbstractRuntimeOptions`: Many functions throughout SymbolicRegression.jl take `AbstractOptions` as an input. The default assumed implementation is `Options`. However, you can subtype `AbstractOptions` to overload certain behavior.
+**Global options and full customization**: `AbstractOptions` and `AbstractRuntimeOptions`: Many functions throughout MyPySR.jl take `AbstractOptions` as an input. The default assumed implementation is `Options`. However, you can subtype `AbstractOptions` to overload certain behavior.
 
 For example, if we have new options that we want to add to `Options`:
 
@@ -330,7 +330,7 @@ end
 we can create a combined options type that forwards properties to each corresponding type:
 
 ```julia
-struct MyOptions{O<:SymbolicRegression.Options} <: SymbolicRegression.AbstractOptions
+struct MyOptions{O<:MyPySR.Options} <: MyPySR.AbstractOptions
     new_options::MyNewOptions
     sr_options::O
 end
@@ -341,7 +341,7 @@ function MyOptions(; kws...)
     new_options_keys = filter(k -> k in NEW_OPTIONS_KEYS, keys(kws))
     new_options = MyNewOptions(; NamedTuple(new_options_keys .=> Tuple(kws[k] for k in new_options_keys))...)
     sr_options_keys = filter(k -> !(k in NEW_OPTIONS_KEYS), keys(kws))
-    sr_options = SymbolicRegression.Options(; NamedTuple(sr_options_keys .=> Tuple(kws[k] for k in sr_options_keys))...)
+    sr_options = MyPySR.Options(; NamedTuple(sr_options_keys .=> Tuple(kws[k] for k in sr_options_keys))...)
     return MyOptions(new_options, sr_options)
 end
 
@@ -354,7 +354,7 @@ function Base.getproperty(options::MyOptions, k::Symbol)
     end
 end
 
-Base.propertynames(options::MyOptions) = (NEW_OPTIONS_KEYS..., fieldnames(SymbolicRegression.Options)...)
+Base.propertynames(options::MyOptions) = (NEW_OPTIONS_KEYS..., fieldnames(MyPySR.Options)...)
 ```
 
 These new abstractions provide users with greater flexibility in defining the structure and behavior of expressions, nodes, and the search process itself. These are also of course used as the basis for alternate behavior such as `ParametricExpression` and `TemplateExpression`.
@@ -370,7 +370,7 @@ You can now track the progress of symbolic regression searches using `TensorBoar
 This is done by wrapping any `AbstractLogger` with the new `SRLogger` type, and passing it to the `logger` option in `SRRegressor` or `equation_search`:
 
 ```julia
-using SymbolicRegression
+using MyPySR
 using TensorBoardLogger
 
 logger = SRLogger(
@@ -399,7 +399,7 @@ This works with any logger that implements the Julia logging interface.
 
 <details>
 
-Historically, SymbolicRegression has mostly relied on finite differences to estimate derivatives – which actually works well for small numbers of parameters. This is what Optim.jl selects unless you can provide it with gradients.
+Historically, MyPySR has mostly relied on finite differences to estimate derivatives – which actually works well for small numbers of parameters. This is what Optim.jl selects unless you can provide it with gradients.
 
 However, with the introduction of `ParametricExpression`s, full support for autodiff-within-Optim.jl was needed. v1 includes support for some parts of DifferentiationInterface.jl, allowing you to actually turn on various automatic differentiation backends when optimizing constants. For example, you can use
 
@@ -464,7 +464,7 @@ This also means that expressions are now basically self-contained. Functions lik
 Before this change, you might have written something like this:
 
 ```julia
-using SymbolicRegression
+using MyPySR
 
 x1 = Node{Float64}(; feature=1)
 options = Options(; binary_operators=(+, *))
@@ -503,13 +503,13 @@ Also note that the minimum supported version of Julia is now 1.10. This is becau
 
 </details>
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.24.5...v1.0.0
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.24.5...v1.0.0
 
-## SymbolicRegression.jl v0.24.5
+## MyPySR.jl v0.24.5
 
-### SymbolicRegression v0.24.5
+### MyPySR v0.24.5
 
-[Diff since v0.24.4](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.24.4...v0.24.5)
+[Diff since v0.24.4](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.24.4...v0.24.5)
 
 **Merged pull requests:**
 
@@ -522,11 +522,11 @@ Also note that the minimum supported version of Julia is now 1.10. This is becau
 - Allow per-variable complexity (#324) (@MilesCranmer)
 - Refactor tests to use TestItems.jl (#325) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.24.4
+## MyPySR.jl v0.24.4
 
-### SymbolicRegression v0.24.4
+### MyPySR v0.24.4
 
-[Diff since v0.24.3](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.24.3...v0.24.4)
+[Diff since v0.24.3](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.24.3...v0.24.4)
 
 **Merged pull requests:**
 
@@ -535,11 +535,11 @@ Also note that the minimum supported version of Julia is now 1.10. This is becau
 - refactor: remove unused Tricks dependency (#309) (@MilesCranmer)
 - Add option to force dimensionless constants (#310) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.24.3
+## MyPySR.jl v0.24.3
 
-### SymbolicRegression v0.24.3
+### MyPySR v0.24.3
 
-[Diff since v0.24.2](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.24.2...v0.24.3)
+[Diff since v0.24.2](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.24.2...v0.24.3)
 
 **Merged pull requests:**
 
@@ -549,11 +549,11 @@ Also note that the minimum supported version of Julia is now 1.10. This is becau
 
 - Silence warnings for Optim.jl (#255)
 
-## SymbolicRegression.jl v0.24.2
+## MyPySR.jl v0.24.2
 
-### SymbolicRegression v0.24.2
+### MyPySR v0.24.2
 
-[Diff since v0.24.1](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.24.1...v0.24.2)
+[Diff since v0.24.1](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.24.1...v0.24.2)
 
 **Merged pull requests:**
 
@@ -567,27 +567,27 @@ Also note that the minimum supported version of Julia is now 1.10. This is becau
 - API Overhaul (#187)
 - [Feature]: Training on high dimensions X (#299)
 
-## SymbolicRegression.jl v0.24.1
+## MyPySR.jl v0.24.1
 
 ### What's Changed
 
-- CompatHelper: bump compat for MLJModelInterface to 1.9, (keep existing compat) by @github-actions in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/295
-- CompatHelper: bump compat for ProgressBars to 1, (keep existing compat) by @github-actions in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/294
-- Ensure we load ClusterManagers.jl on workers by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/297
-- Move test dependencies to test folder by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/298
+- CompatHelper: bump compat for MLJModelInterface to 1.9, (keep existing compat) by @github-actions in https://github.com/MilesCranmer/MyPySR.jl/pull/295
+- CompatHelper: bump compat for ProgressBars to 1, (keep existing compat) by @github-actions in https://github.com/MilesCranmer/MyPySR.jl/pull/294
+- Ensure we load ClusterManagers.jl on workers by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/297
+- Move test dependencies to test folder by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/298
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.24.0...v0.24.1
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.24.0...v0.24.1
 
-## SymbolicRegression.jl v0.24.0
+## MyPySR.jl v0.24.0
 
 ### What's Changed
 
-- Experimental support for program synthesis / graph-like expressions instead of trees (https://github.com/MilesCranmer/SymbolicRegression.jl/pull/271)
+- Experimental support for program synthesis / graph-like expressions instead of trees (https://github.com/MilesCranmer/MyPySR.jl/pull/271)
   - **BREAKING**: many types now have a third type parameter, declaring the type of node. For example, `PopMember{T,L}` is now `PopMember{T,L,N}` for `N` the type of expression.
   - Can now specify a `node_type` in creation of `Options`. This `node_type <: AbstractExpressionNode` can be a `GraphNode` which will result in expressions that care share nodes – and therefore have a lower complexity.
   - Two new mutations: `form_connection` and `break_connection` – which control the merging and breaking of shared nodes in expressions. These are experimental.
 - **BREAKING**: The `Dataset` struct has had many of its field declared immutable (for memory safety). If you had relied on the mutability of the struct to set parameters after initializing it, you will need to modify your code.
-- **BREAKING**: LoopVectorization.jl moved to a package extension. Need to install it separately (https://github.com/MilesCranmer/SymbolicRegression.jl/pull/287).
+- **BREAKING**: LoopVectorization.jl moved to a package extension. Need to install it separately (https://github.com/MilesCranmer/MyPySR.jl/pull/287).
 - **DEPRECATED**: Now prefer to use new keyword-based constructors for nodes:
 
 ```julia
@@ -599,7 +599,7 @@ Node{T}(op=1, l=x1, r=1.5)  # binary unary node, using the 1st binary operator
 
 rather than the previous constructors `Node(op, l, r)` and `Node(T; val=...)` (though those will still work; just with a `depwarn`).
 
-- Bumper.jl support added. Passing `bumper=true` to `Options()` will result in using bump-allocation for evaluation which can get speeds equivalent to LoopVectorization and sometimes even better due to better management of allocations. (https://github.com/MilesCranmer/SymbolicRegression.jl/pull/287)
+- Bumper.jl support added. Passing `bumper=true` to `Options()` will result in using bump-allocation for evaluation which can get speeds equivalent to LoopVectorization and sometimes even better due to better management of allocations. (https://github.com/MilesCranmer/MyPySR.jl/pull/287)
 - Upgraded Optim.jl to 1.9.
 - Upgraded DynamicQuantities to 0.13
 - Upgraded DynamicExpressions to 0.16
@@ -619,13 +619,13 @@ function _equation_search(
 end
 ```
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.23.3...v0.24.0
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.23.3...v0.24.0
 
-## SymbolicRegression.jl v0.23.3
+## MyPySR.jl v0.23.3
 
-### SymbolicRegression v0.23.3
+### MyPySR v0.23.3
 
-[Diff since v0.23.2](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.23.2...v0.23.3)
+[Diff since v0.23.2](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.23.2...v0.23.3)
 
 **Merged pull requests:**
 
@@ -633,11 +633,11 @@ end
 - Bump peter-evans/find-comment from 2 to 3 (#284) (@dependabot[bot])
 - Bump peter-evans/create-pull-request from 5 to 6 (#286) (@dependabot[bot])
 
-## SymbolicRegression.jl v0.23.2
+## MyPySR.jl v0.23.2
 
-### SymbolicRegression v0.23.2
+### MyPySR v0.23.2
 
-[Diff since v0.23.1](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.23.1...v0.23.2)
+[Diff since v0.23.1](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.23.1...v0.23.2)
 
 **Merged pull requests:**
 
@@ -650,23 +650,23 @@ end
 - Garbage collection too passive on worker processes (#237)
 - How can I set the maximum number of nests? (#285)
 
-## SymbolicRegression.jl v0.23.1
+## MyPySR.jl v0.23.1
 
 ### What's Changed
 
-- Implement swap operands mutation for binary operators by @foxtran in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/276
+- Implement swap operands mutation for binary operators by @foxtran in https://github.com/MilesCranmer/MyPySR.jl/pull/276
 
 ### New Contributors
 
-- @foxtran made their first contribution in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/276
+- @foxtran made their first contribution in https://github.com/MilesCranmer/MyPySR.jl/pull/276
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.23.0...v0.23.1
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.23.0...v0.23.1
 
-## SymbolicRegression.jl v0.23.0
+## MyPySR.jl v0.23.0
 
-### SymbolicRegression v0.23.0
+### MyPySR v0.23.0
 
-[Diff since v0.22.5](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.22.5...v0.23.0)
+[Diff since v0.22.5](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.22.5...v0.23.0)
 
 **Merged pull requests:**
 
@@ -676,11 +676,11 @@ end
 
 - How do I set up a basis function consisting of three different inputs x, y, z? (#268)
 
-## SymbolicRegression.jl v0.22.5
+## MyPySR.jl v0.22.5
 
-### SymbolicRegression v0.22.5
+### MyPySR v0.22.5
 
-[Diff since v0.22.4](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.22.4...v0.22.5)
+[Diff since v0.22.4](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.22.4...v0.22.5)
 
 **Merged pull requests:**
 
@@ -689,81 +689,81 @@ end
 - Add `[compat]` entry for Documenter (#261) (@MilesCranmer)
 - CompatHelper: bump compat for DynamicQuantities to 0.10 (#264) (@github-actions[bot])
 
-## SymbolicRegression.jl v0.22.4
+## MyPySR.jl v0.22.4
 
-### SymbolicRegression v0.22.4
+### MyPySR v0.22.4
 
-[Diff since v0.22.3](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.22.3...v0.22.4)
+[Diff since v0.22.3](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.22.3...v0.22.4)
 
 **Merged pull requests:**
 
 - Hotfix for breaking change in Optim.jl (#256) (@MilesCranmer)
 - Fix worldage issues by avoiding `static_hasmethod` when not needed (#258) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.22.3
+## MyPySR.jl v0.22.3
 
 ### What's Changed
 
-- CompatHelper: bump compat for DynamicExpressions to 0.13, (keep existing compat) by @github-actions in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/250
-- Fix type stability of deterministic mode by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/251
-- Faster random sampling of nodes by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/252
-- Faster copying of `MutationWeights` by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/253
-- Hotfix for breaking change in Optim.jl by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/256
+- CompatHelper: bump compat for DynamicExpressions to 0.13, (keep existing compat) by @github-actions in https://github.com/MilesCranmer/MyPySR.jl/pull/250
+- Fix type stability of deterministic mode by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/251
+- Faster random sampling of nodes by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/252
+- Faster copying of `MutationWeights` by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/253
+- Hotfix for breaking change in Optim.jl by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/256
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.22.2...v0.22.3
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.22.2...v0.22.3
 
-## SymbolicRegression.jl v0.22.2
+## MyPySR.jl v0.22.2
 
-### SymbolicRegression v0.22.2
+### MyPySR v0.22.2
 
-[Diff since v0.22.1](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.22.1...v0.22.2)
+[Diff since v0.22.1](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.22.1...v0.22.2)
 
 **Merged pull requests:**
 
 - Expand aqua test suite (#246) (@MilesCranmer)
 - Return more descriptive errors for poorly defined operators (#247) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.22.1
+## MyPySR.jl v0.22.1
 
-### SymbolicRegression v0.22.1
+### MyPySR v0.22.1
 
-[Diff since v0.22.0](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.22.0...v0.22.1)
+[Diff since v0.22.0](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.22.0...v0.22.1)
 
-## SymbolicRegression.jl v0.22.0
+## MyPySR.jl v0.22.0
 
 ### What's Changed
 
-- (**Algorithm modification**) Evaluate on fixed batch when building per-population hall of fame in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/243
+- (**Algorithm modification**) Evaluate on fixed batch when building per-population hall of fame in https://github.com/MilesCranmer/MyPySR.jl/pull/243
   - This only affects searches that use `batching=true`. It results in improved searches on large datasets, as the "winning expression" is not biased towards an expression that landed on a lucky batch.
   - Note that this only occurs within an iteration. Evaluation on the entire dataset still happens at the end of an iteration and those loss measurements are used for absolute comparison between expressions.
 - (**Algorithm modification**) Deprecates the `fast_cycle` feature in #243. Use of this parameter will have no effect.
   - Was removed to ease maintenance burden and because it doesn't have a use. This feature was created early on in development as a way to get parallelism within a population. It is no longer useful as you can parallelize across populations.
-- Add Aqua.jl to test suite in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/245
-- CompatHelper: bump compat for DynamicExpressions to 0.12, (keep existing compat) in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/242
+- Add Aqua.jl to test suite in https://github.com/MilesCranmer/MyPySR.jl/pull/245
+- CompatHelper: bump compat for DynamicExpressions to 0.12, (keep existing compat) in https://github.com/MilesCranmer/MyPySR.jl/pull/242
   - Is able to avoids method invalidations when using operators to construct expressions manually by modifying a global constant mapping of operator => index, rather than `@eval`-ing new operators.
   - This only matters if you were using operators to build trees, like `x1 + x2`. All internal search code uses `Node()` explicitly to build expressions, so did not rely on method invalidation at any point.
-- Renames some parameters in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/234
+- Renames some parameters in https://github.com/MilesCranmer/MyPySR.jl/pull/234
   - `npop` => `population_size`
   - `npopulations` => `populations`
   - This is just to match PySR's API. Also note that the deprecated parameters will still work, and there will not be a warning unless you are running with `--depwarn=yes`.
-- Ensure that `predict` uses units if trained with them in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/244
+- Ensure that `predict` uses units if trained with them in https://github.com/MilesCranmer/MyPySR.jl/pull/244
   - If you train on a dataset that has physical units, this ensures that `MLJ.predict` will output predictions in the same units. Before this change, `MLJ.predict` would return numerical arrays with no units.
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.21.5...v0.22.0
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.21.5...v0.22.0
 
-## SymbolicRegression.jl v0.21.5
+## MyPySR.jl v0.21.5
 
 ### What's Changed
 
-- Allow custom display variable names by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/240
+- Allow custom display variable names by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/240
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.21.4...v0.21.5
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.21.4...v0.21.5
 
-## SymbolicRegression.jl v0.21.4
+## MyPySR.jl v0.21.4
 
-### SymbolicRegression v0.21.4
+### MyPySR v0.21.4
 
-[Diff since v0.21.3](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.21.3...v0.21.4)
+[Diff since v0.21.3](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.21.3...v0.21.4)
 
 **Closed issues:**
 
@@ -774,36 +774,36 @@ end
 - CompatHelper: bump compat for LossFunctions to 0.11, (keep existing compat) (#238) (@github-actions[bot])
 - Enable compatibility with MLJTuning.jl (#239) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.21.3
+## MyPySR.jl v0.21.3
 
 ### What's Changed
 
-- Batching inside optimization loop + batching support for custom objectives by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/235
+- Batching inside optimization loop + batching support for custom objectives by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/235
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.21.2...v0.21.3
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.21.2...v0.21.3
 
-## SymbolicRegression.jl v0.21.2
-
-### What's Changed
-
-- Allow empty string units (==1) by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/233
-
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.21.1...v0.21.2
-
-## SymbolicRegression.jl v0.21.1
+## MyPySR.jl v0.21.2
 
 ### What's Changed
 
-- Update DynamicExpressions.jl version by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/232
+- Allow empty string units (==1) by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/233
+
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.21.1...v0.21.2
+
+## MyPySR.jl v0.21.1
+
+### What's Changed
+
+- Update DynamicExpressions.jl version by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/232
   - Makes Zygote.jl an extension
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.21.0...v0.21.1
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.21.0...v0.21.1
 
-## SymbolicRegression.jl v0.21.0
+## MyPySR.jl v0.21.0
 
 ### What's Changed
 
-- https://github.com/MilesCranmer/SymbolicRegression.jl/pull/228 and https://github.com/MilesCranmer/SymbolicRegression.jl/pull/230 and https://github.com/MilesCranmer/SymbolicRegression.jl/pull/231
+- https://github.com/MilesCranmer/MyPySR.jl/pull/228 and https://github.com/MilesCranmer/MyPySR.jl/pull/230 and https://github.com/MilesCranmer/MyPySR.jl/pull/231
   - **Dimensional analysis** (#228)
     - Allows you to (softly) constrain discovered expressions to those that respect physical dimensions
     - Pass vectors of DynamicQuantities.jl `Quantity` type to the MLJ interface.
@@ -822,13 +822,13 @@ end
     - Use PackageExtensionsCompat.jl over Requires.jl (#231)
     - Require LossFunctions.jl to be 0.10 (#231)
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.20.0...v0.21.0
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.20.0...v0.21.0
 
-## SymbolicRegression.jl v0.20.0
+## MyPySR.jl v0.20.0
 
-### SymbolicRegression v0.20.0
+### MyPySR v0.20.0
 
-[Diff since v0.19.1](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.19.1...v0.20.0)
+[Diff since v0.19.1](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.19.1...v0.20.0)
 
 **Closed issues:**
 
@@ -838,11 +838,11 @@ end
 
 - MLJ Integration (#226) (@MilesCranmer, @OkonSamuel)
 
-## SymbolicRegression.jl v0.19.1
+## MyPySR.jl v0.19.1
 
-### SymbolicRegression v0.19.1
+### MyPySR v0.19.1
 
-[Diff since v0.19.0](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.19.0...v0.19.1)
+[Diff since v0.19.0](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.19.0...v0.19.1)
 
 **Merged pull requests:**
 
@@ -851,22 +851,22 @@ end
 - (Soft deprecation) rename `EquationSearch` to `equation_search` (#222) (@MilesCranmer)
 - Fix equation splitting for unicode variables (#223) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.19.0
+## MyPySR.jl v0.19.0
 
 ### What's Changed
 
-- Time to load improved by 40% with the following changes in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/215
+- Time to load improved by 40% with the following changes in https://github.com/MilesCranmer/MyPySR.jl/pull/215
   - Moved SymbolicUtils.jl to extension/Requires.jl
   - Removed StaticArrays.jl as a dependency and implement tiny version of MVector
   - Removed `@generated` functions
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.18.0...v0.19.0
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.18.0...v0.19.0
 
-## SymbolicRegression.jl v0.18.0
+## MyPySR.jl v0.18.0
 
-### SymbolicRegression v0.18.0
+### MyPySR v0.18.0
 
-[Diff since v0.17.1](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.17.1...v0.18.0)
+[Diff since v0.17.1](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.17.1...v0.18.0)
 
 **Merged pull requests:**
 
@@ -875,22 +875,22 @@ end
 - Show expressions evaluated per second (#209) (@MilesCranmer)
 - Cache complexity of expressions whenever possible (#210) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.17.1
+## MyPySR.jl v0.17.1
 
-### SymbolicRegression v0.17.1
+### MyPySR v0.17.1
 
-[Diff since v0.17.0](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.17.0...v0.17.1)
+[Diff since v0.17.0](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.17.0...v0.17.1)
 
 **Merged pull requests:**
 
 - Faster custom losses (#197) (@MilesCranmer)
 - Migrate from SnoopPrecompile to PrecompileTools (#198) (@timholy)
 
-## SymbolicRegression.jl v0.17.0
+## MyPySR.jl v0.17.0
 
-### SymbolicRegression v0.17.0
+### MyPySR v0.17.0
 
-[Diff since v0.16.3](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.16.3...v0.17.0)
+[Diff since v0.16.3](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.16.3...v0.17.0)
 
 **Closed issues:**
 
@@ -901,33 +901,33 @@ end
 - Multiple refactors: arbitrary data in `Dataset`, separate mutation weight conditioning, fix data races, cleaner API (#190) (@MilesCranmer)
 - CompatHelper: bump compat for DynamicExpressions to 0.6, (keep existing compat) (#194) (@github-actions[bot])
 
-## SymbolicRegression.jl v0.16.3
+## MyPySR.jl v0.16.3
 
-### SymbolicRegression v0.16.3
+### MyPySR v0.16.3
 
-[Diff since v0.16.2](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.16.2...v0.16.3)
+[Diff since v0.16.2](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.16.2...v0.16.3)
 
 **Merged pull requests:**
 
 - CompatHelper: bump compat for SymbolicUtils to 1, (keep existing compat) (#168) (@github-actions[bot])
 
-## SymbolicRegression.jl v0.16.2
+## MyPySR.jl v0.16.2
 
 ### What's Changed
 
-- Turn off simplification when constraints given by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/189
+- Turn off simplification when constraints given by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/189
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.16.1...v0.16.2
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.16.1...v0.16.2
 
-## SymbolicRegression.jl v0.16.1
+## MyPySR.jl v0.16.1
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.16.0...v0.16.1
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.16.0...v0.16.1
 
-## SymbolicRegression.jl v0.16.0
+## MyPySR.jl v0.16.0
 
-### SymbolicRegression v0.16.0
+### MyPySR v0.16.0
 
-[Diff since v0.15.3](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.15.3...v0.16.0)
+[Diff since v0.15.3](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.15.3...v0.16.0)
 
 **Closed issues:**
 
@@ -941,45 +941,45 @@ end
 - Abstract number support (#183) (@MilesCranmer)
 - Include datetime in default filename (#185) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.15.3
+## MyPySR.jl v0.15.3
 
 ### What's Changed
 
-- Re-compute losses for warm start by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/177
+- Re-compute losses for warm start by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/177
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.15.2...v0.15.3
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.15.2...v0.15.3
 
-## SymbolicRegression.jl v0.15.2
-
-### What's Changed
-
-- Include depth check in `check_constraints` by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/172
-- Fix data race in state saving by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/173
-
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.15.1...v0.15.2
-
-## SymbolicRegression.jl v0.15.1
+## MyPySR.jl v0.15.2
 
 ### What's Changed
 
-- Fix bug in constraint checking by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/171
+- Include depth check in `check_constraints` by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/172
+- Fix data race in state saving by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/173
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.15.0...v0.15.1
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.15.1...v0.15.2
 
-## SymbolicRegression.jl v0.15.0
+## MyPySR.jl v0.15.1
 
 ### What's Changed
 
-- Fully-customizable training objectives by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/143
-- Safely catch non-readable stdin stream by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/169
+- Fix bug in constraint checking by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/171
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.14.5...v0.15.0
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.15.0...v0.15.1
 
-## SymbolicRegression.jl v0.14.5
+## MyPySR.jl v0.15.0
 
-### SymbolicRegression v0.14.5
+### What's Changed
 
-[Diff since v0.14.4](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.14.4...v0.14.5)
+- Fully-customizable training objectives by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/143
+- Safely catch non-readable stdin stream by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/169
+
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.14.5...v0.15.0
+
+## MyPySR.jl v0.14.5
+
+### MyPySR v0.14.5
+
+[Diff since v0.14.4](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.14.4...v0.14.5)
 
 **Closed issues:**
 
@@ -990,94 +990,94 @@ end
 - Quiet progress bar during CI (#160) (@MilesCranmer)
 - Proper SnoopCompilation (#161) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.14.4
+## MyPySR.jl v0.14.4
 
-### SymbolicRegression v0.14.4
+### MyPySR v0.14.4
 
-[Diff since v0.14.3](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.14.3...v0.14.4)
+[Diff since v0.14.3](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.14.3...v0.14.4)
 
 **Merged pull requests:**
 
 - Refactor monitoring of resources (#158) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.14.3
+## MyPySR.jl v0.14.3
 
-### SymbolicRegression v0.14.3
+### MyPySR v0.14.3
 
-[Diff since v0.14.2](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.14.2...v0.14.3)
+[Diff since v0.14.2](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.14.2...v0.14.3)
 
 **Merged pull requests:**
 
 - Turn off safe operators for turbo=true (#156) (@MilesCranmer)
 - Use `ProgressBars.jl` instead of copying (#157) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.14.2
+## MyPySR.jl v0.14.2
 
-### SymbolicRegression v0.14.2
+### MyPySR v0.14.2
 
-[Diff since v0.14.1](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.14.1...v0.14.2)
+[Diff since v0.14.1](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.14.1...v0.14.2)
 
-## SymbolicRegression.jl v0.14.1
+## MyPySR.jl v0.14.1
 
-### SymbolicRegression v0.14.1
+### MyPySR v0.14.1
 
-[Diff since v0.14.0](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.14.0...v0.14.1)
+[Diff since v0.14.0](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.14.0...v0.14.1)
 
 **Merged pull requests:**
 
 - Do optimizations as a low-probability mutation (#154) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.14.0
+## MyPySR.jl v0.14.0
 
-### SymbolicRegression v0.14.0
+### MyPySR v0.14.0
 
-[Diff since v0.13.3](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.13.3...v0.14.0)
+[Diff since v0.13.3](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.13.3...v0.14.0)
 
 **Merged pull requests:**
 
 - Add `@extend_operators` from DynamicExpressions.jl v0.4.0 (#153) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.13.3
+## MyPySR.jl v0.13.3
 
-### SymbolicRegression v0.13.3
+### MyPySR v0.13.3
 
-[Diff since v0.13.1](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.13.1...v0.13.3)
+[Diff since v0.13.1](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.13.1...v0.13.3)
 
 **Merged pull requests:**
 
 - 30% speed up by using LoopVectorization in DynamicExpressions.jl (#151) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.13.2
+## MyPySR.jl v0.13.2
 
 - Allow strings to be passed for the `parallelism` argument of EquationSearch (e.g., `"multithreading"` instead of `:multithreading`). This is to allow compatibility with PyJulia calls, which can't pass symbols.
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.13.1...v0.13.2
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.13.1...v0.13.2
 
-## SymbolicRegression.jl v0.13.1
+## MyPySR.jl v0.13.1
 
-### SymbolicRegression v0.13.1
+### MyPySR v0.13.1
 
-[Diff since v0.13.0](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.13.0...v0.13.1)
+[Diff since v0.13.0](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.13.0...v0.13.1)
 
 **Merged pull requests:**
 
 - Refactor mutation probabilities (#140) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.13.0
+## MyPySR.jl v0.13.0
 
-### SymbolicRegression v0.13.0
+### MyPySR v0.13.0
 
-[Diff since v0.12.6](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.12.6...v0.13.0)
+[Diff since v0.12.6](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.12.6...v0.13.0)
 
 **Merged pull requests:**
 
-- Split codebase in two: DynamicExpressions.jl and SymbolicRegression.jl (#147) (@MilesCranmer)
+- Split codebase in two: DynamicExpressions.jl and MyPySR.jl (#147) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.12.6
+## MyPySR.jl v0.12.6
 
-### SymbolicRegression v0.12.6
+### MyPySR v0.12.6
 
-[Diff since v0.12.5](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.12.5...v0.12.6)
+[Diff since v0.12.5](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.12.5...v0.12.6)
 
 **Closed issues:**
 
@@ -1088,37 +1088,37 @@ end
 
 - Fix search performance problem #148 (#149) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.12.5
+## MyPySR.jl v0.12.5
 
-### SymbolicRegression v0.12.5
+### MyPySR v0.12.5
 
-[Diff since v0.12.4](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.12.4...v0.12.5)
+[Diff since v0.12.4](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.12.4...v0.12.5)
 
-## SymbolicRegression.jl v0.12.4
+## MyPySR.jl v0.12.4
 
-### SymbolicRegression v0.12.4
+### MyPySR v0.12.4
 
-[Diff since v0.12.3](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.12.3...v0.12.4)
+[Diff since v0.12.3](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.12.3...v0.12.4)
 
 **Merged pull requests:**
 
 - Create logo (#145) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.12.3
+## MyPySR.jl v0.12.3
 
-### SymbolicRegression v0.12.3
+### MyPySR v0.12.3
 
-[Diff since v0.12.2](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.12.2...v0.12.3)
+[Diff since v0.12.2](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.12.2...v0.12.3)
 
 **Merged pull requests:**
 
 - Even faster evaluation (#144) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.12.2
+## MyPySR.jl v0.12.2
 
-### SymbolicRegression v0.12.2
+### MyPySR v0.12.2
 
-[Diff since v0.12.1](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.12.1...v0.12.2)
+[Diff since v0.12.1](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.12.1...v0.12.2)
 
 **Closed issues:**
 
@@ -1128,86 +1128,86 @@ end
 
 - Fast evaluation for constant trees (#129) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.12.1
+## MyPySR.jl v0.12.1
 
-### SymbolicRegression v0.12.1
+### MyPySR v0.12.1
 
-[Diff since v0.12.0](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.12.0...v0.12.1)
+[Diff since v0.12.0](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.12.0...v0.12.1)
 
-## SymbolicRegression.jl v0.12.0
+## MyPySR.jl v0.12.0
 
 ### What's Changed
 
-- Use functions returning NaN on branch cuts instead of abs (issue #109) by @johanbluecreek in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/123
+- Use functions returning NaN on branch cuts instead of abs (issue #109) by @johanbluecreek in https://github.com/MilesCranmer/MyPySR.jl/pull/123
   - By returning NaN, an expression will have infinite loss - this will make the expression search simply avoid expressions that hit out-of-domain errors, rather than using `abs` everywhere which results in fundamentally different functional forms.
-- Generalize `Node{T}` type to non-floats by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/122
+- Generalize `Node{T}` type to non-floats by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/122
   - Will eventually enable integer-only expression searches
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.11.1...v0.12.0
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.11.1...v0.12.0
 
-## SymbolicRegression.jl v0.11.1
+## MyPySR.jl v0.11.1
 
 ### What's Changed
 
-- Generalize expressions to have arbitrary constant types by @MilesCranmer in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/119
-- Optimizer options by @johanbluecreek in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/121
+- Generalize expressions to have arbitrary constant types by @MilesCranmer in https://github.com/MilesCranmer/MyPySR.jl/pull/119
+- Optimizer options by @johanbluecreek in https://github.com/MilesCranmer/MyPySR.jl/pull/121
 - Fix recorder when `Inf` appears as loss for expression
-- Fix normalization when dataset has zero variance: https://github.com/MilesCranmer/SymbolicRegression.jl/commit/85f4909e8156ba8ff6cf89122371901a13df5688
+- Fix normalization when dataset has zero variance: https://github.com/MilesCranmer/MyPySR.jl/commit/85f4909e8156ba8ff6cf89122371901a13df5688
 - Set default parsimony to 0.0
 
 ### New Contributors
 
-- @johanbluecreek made their first contribution in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/121
+- @johanbluecreek made their first contribution in https://github.com/MilesCranmer/MyPySR.jl/pull/121
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.10.2...v0.11.1
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.10.2...v0.11.1
 
-## SymbolicRegression.jl v0.10.2
+## MyPySR.jl v0.10.2
 
-### SymbolicRegression v0.10.2
+### MyPySR v0.10.2
 
-[Diff since v0.9.7](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.9.7...v0.10.2)
+[Diff since v0.9.7](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.9.7...v0.10.2)
 
 **Merged pull requests:**
 
 - Update losses.md (#114) (@pitmonticone)
 - Set `timeout-minutes` for CI (#116) (@rikhuijzer)
 
-## SymbolicRegression.jl v0.9.7
+## MyPySR.jl v0.9.7
 
-### SymbolicRegression v0.9.7
+### MyPySR v0.9.7
 
-[Diff since v0.9.6](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.9.6...v0.9.7)
+[Diff since v0.9.6](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.9.6...v0.9.7)
 
-## SymbolicRegression.jl v0.9.6
+## MyPySR.jl v0.9.6
 
-### SymbolicRegression v0.9.6
+### MyPySR v0.9.6
 
-[Diff since v0.9.5](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.9.5...v0.9.6)
+[Diff since v0.9.5](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.9.5...v0.9.6)
 
-## SymbolicRegression.jl v0.9.5
+## MyPySR.jl v0.9.5
 
 ### What's Changed
 
-- Add deterministic option in https://github.com/MilesCranmer/SymbolicRegression.jl/pull/108
+- Add deterministic option in https://github.com/MilesCranmer/MyPySR.jl/pull/108
 - Fix issue with infinite while loop due to numerical precision
 
-**Full Changelog**: https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.9.3...v0.9.5
+**Full Changelog**: https://github.com/MilesCranmer/MyPySR.jl/compare/v0.9.3...v0.9.5
 
-## SymbolicRegression.jl v0.9.3
+## MyPySR.jl v0.9.3
 
-### SymbolicRegression v0.9.3
+### MyPySR v0.9.3
 
-[Diff since v0.9.2](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.9.2...v0.9.3)
+[Diff since v0.9.2](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.9.2...v0.9.3)
 
 **Merged pull requests:**
 
 - CompatHelper: bump compat for LossFunctions to 0.8, (keep existing compat) (#106) (@github-actions[bot])
 
-## SymbolicRegression.jl v0.9.2
+## MyPySR.jl v0.9.2
 
-### SymbolicRegression v0.9.2
+### MyPySR v0.9.2
 
-[Diff since v0.9.0](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.9.0...v0.9.2)
+[Diff since v0.9.0](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.9.0...v0.9.2)
 
 **Closed issues:**
 
@@ -1221,11 +1221,11 @@ end
 - Limiting max evaluations (#104) (@MilesCranmer)
 - Custom complexities of operators, variables, and constants (#105) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.9.0
+## MyPySR.jl v0.9.0
 
-### SymbolicRegression v0.9.0
+### MyPySR v0.9.0
 
-[Diff since v0.8.7](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.8.7...v0.9.0)
+[Diff since v0.8.7](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.8.7...v0.9.0)
 
 **Closed issues:**
 
@@ -1235,28 +1235,28 @@ end
 
 - Bump SymbolicUtils.jl to 0.19 (#84) (@ChrisRackauckas)
 
-## SymbolicRegression.jl v0.8.7
+## MyPySR.jl v0.8.7
 
-### SymbolicRegression v0.8.7
+### MyPySR v0.8.7
 
-[Diff since v0.8.6](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.8.6...v0.8.7)
+[Diff since v0.8.6](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.8.6...v0.8.7)
 
-## SymbolicRegression.jl v0.8.6
+## MyPySR.jl v0.8.6
 
-### SymbolicRegression v0.8.6
+### MyPySR v0.8.6
 
-[Diff since v0.8.5](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.8.5...v0.8.6)
+[Diff since v0.8.5](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.8.5...v0.8.6)
 
 **Merged pull requests:**
 
 - Switch from FromFile.jl to traditional module system (#95) (@MilesCranmer)
 - Add constraints on the number of times operators can be nested (#96) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.8.5
+## MyPySR.jl v0.8.5
 
-### SymbolicRegression v0.8.5
+### MyPySR v0.8.5
 
-[Diff since v0.8.3](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.8.3...v0.8.5)
+[Diff since v0.8.3](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.8.3...v0.8.5)
 
 **Closed issues:**
 
@@ -1269,27 +1269,27 @@ end
 - fix worker connection timeout error (#91) (@CharFox1)
 - Automatic multi-node compute setup by passing custom `addprocs` (#94) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.8.3
+## MyPySR.jl v0.8.3
 
-### SymbolicRegression v0.8.3
+### MyPySR v0.8.3
 
-[Diff since v0.8.2](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.8.2...v0.8.3)
+[Diff since v0.8.2](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.8.2...v0.8.3)
 
-## SymbolicRegression.jl v0.8.2
+## MyPySR.jl v0.8.2
 
-### SymbolicRegression v0.8.2
+### MyPySR v0.8.2
 
-[Diff since v0.8.1](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.8.1...v0.8.2)
+[Diff since v0.8.1](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.8.1...v0.8.2)
 
 **Closed issues:**
 
 - Interactive regression / printing epochs (#80)
 
-## SymbolicRegression.jl v0.8.1
+## MyPySR.jl v0.8.1
 
-### SymbolicRegression v0.8.1
+### MyPySR v0.8.1
 
-[Diff since v0.7.13](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.7.13...v0.8.1)
+[Diff since v0.7.13](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.7.13...v0.8.1)
 
 **Closed issues:**
 
@@ -1301,29 +1301,29 @@ end
 - Refactoring PopMember + adding adaptive parsimony to tournament (#75) (@MilesCranmer)
 - Introduce better default hyperparameters (#76) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.7.13
+## MyPySR.jl v0.7.13
 
-### SymbolicRegression v0.7.13
+### MyPySR v0.7.13
 
-[Diff since v0.7.10](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.7.10...v0.7.13)
+[Diff since v0.7.10](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.7.10...v0.7.13)
 
-## SymbolicRegression.jl v0.7.10
+## MyPySR.jl v0.7.10
 
-### SymbolicRegression v0.7.10
+### MyPySR v0.7.10
 
-[Diff since v0.7.9](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.7.9...v0.7.10)
+[Diff since v0.7.9](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.7.9...v0.7.10)
 
-## SymbolicRegression.jl v0.7.9
+## MyPySR.jl v0.7.9
 
-### SymbolicRegression v0.7.9
+### MyPySR v0.7.9
 
-[Diff since v0.7.8](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.7.8...v0.7.9)
+[Diff since v0.7.8](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.7.8...v0.7.9)
 
-## SymbolicRegression.jl v0.7.8
+## MyPySR.jl v0.7.8
 
-### SymbolicRegression v0.7.8
+### MyPySR v0.7.8
 
-[Diff since v0.7.7](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.7.7...v0.7.8)
+[Diff since v0.7.7](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.7.7...v0.7.8)
 
 **Closed issues:**
 
@@ -1333,66 +1333,66 @@ end
 
 - Fix tournament samples (#70) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.7.7
+## MyPySR.jl v0.7.7
 
-### SymbolicRegression v0.7.7
+### MyPySR v0.7.7
 
-[Diff since v0.7.6](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.7.6...v0.7.7)
+[Diff since v0.7.6](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.7.6...v0.7.7)
 
-## SymbolicRegression.jl v0.7.6
+## MyPySR.jl v0.7.6
 
-### SymbolicRegression v0.7.6
+### MyPySR v0.7.6
 
-[Diff since v0.7.5](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.7.5...v0.7.6)
+[Diff since v0.7.5](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.7.5...v0.7.6)
 
 **Closed issues:**
 
 - Parsimony interference in pareto frontier (#66)
 - DomainError when computing pareto curve (#67)
 
-## SymbolicRegression.jl v0.7.5
+## MyPySR.jl v0.7.5
 
-### SymbolicRegression v0.7.5
+### MyPySR v0.7.5
 
-[Diff since v0.7.4](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.7.4...v0.7.5)
+[Diff since v0.7.4](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.7.4...v0.7.5)
 
-## SymbolicRegression.jl v0.7.4
+## MyPySR.jl v0.7.4
 
-### SymbolicRegression v0.7.4
+### MyPySR v0.7.4
 
-[Diff since v0.7.3](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.7.3...v0.7.4)
+[Diff since v0.7.3](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.7.3...v0.7.4)
 
 **Closed issues:**
 
 - Base.print (#64)
 
-## SymbolicRegression.jl v0.7.3
+## MyPySR.jl v0.7.3
 
-### SymbolicRegression v0.7.3
+### MyPySR v0.7.3
 
-[Diff since v0.7.2](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.7.2...v0.7.3)
+[Diff since v0.7.2](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.7.2...v0.7.3)
 
-## SymbolicRegression.jl v0.7.2
+## MyPySR.jl v0.7.2
 
-### SymbolicRegression v0.7.2
+### MyPySR v0.7.2
 
-[Diff since v0.7.1](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.7.1...v0.7.2)
+[Diff since v0.7.1](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.7.1...v0.7.2)
 
-## SymbolicRegression.jl v0.7.1
+## MyPySR.jl v0.7.1
 
-### SymbolicRegression v0.7.1
+### MyPySR v0.7.1
 
-[Diff since v0.7.0](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.7.0...v0.7.1)
+[Diff since v0.7.0](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.7.0...v0.7.1)
 
 **Merged pull requests:**
 
 - CompatHelper: bump compat for SpecialFunctions to 2, (keep existing compat) (#56) (@github-actions[bot])
 
-## SymbolicRegression.jl v0.7.0
+## MyPySR.jl v0.7.0
 
-### SymbolicRegression v0.7.0
+### MyPySR v0.7.0
 
-[Diff since v0.6.19](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.19...v0.7.0)
+[Diff since v0.6.19](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.19...v0.7.0)
 
 **Closed issues:**
 
@@ -1402,44 +1402,44 @@ end
 
 - Revert to SymbolicUtils.jl 0.6 (#60) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.6.19
+## MyPySR.jl v0.6.19
 
-### SymbolicRegression v0.6.19
+### MyPySR v0.6.19
 
-[Diff since v0.6.18](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.18...v0.6.19)
+[Diff since v0.6.18](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.18...v0.6.19)
 
-## SymbolicRegression.jl v0.6.18
+## MyPySR.jl v0.6.18
 
-### SymbolicRegression v0.6.18
+### MyPySR v0.6.18
 
-[Diff since v0.6.17](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.17...v0.6.18)
+[Diff since v0.6.17](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.17...v0.6.18)
 
-## SymbolicRegression.jl v0.6.17
+## MyPySR.jl v0.6.17
 
-### SymbolicRegression v0.6.17
+### MyPySR v0.6.17
 
-[Diff since v0.6.16](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.16...v0.6.17)
+[Diff since v0.6.16](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.16...v0.6.17)
 
 **Closed issues:**
 
 - Can't define options as listed in Tutorial, causes Method Error. (#54)
 - Using recorder to only track specific information? (#55)
 
-## SymbolicRegression.jl v0.6.16
+## MyPySR.jl v0.6.16
 
-### SymbolicRegression v0.6.16
+### MyPySR v0.6.16
 
-[Diff since v0.6.15](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.15...v0.6.16)
+[Diff since v0.6.15](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.15...v0.6.16)
 
 **Merged pull requests:**
 
 - Expand compatibility to other SymbolicUtils.jl versions (#53) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.6.15
+## MyPySR.jl v0.6.15
 
-### SymbolicRegression v0.6.15
+### MyPySR v0.6.15
 
-[Diff since v0.6.14](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.14...v0.6.15)
+[Diff since v0.6.14](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.14...v0.6.15)
 
 **Closed issues:**
 
@@ -1449,28 +1449,28 @@ end
 
 - SymbolicUtils v0.18 (#50) (@AlCap23)
 
-## SymbolicRegression.jl v0.6.14
+## MyPySR.jl v0.6.14
 
-### SymbolicRegression v0.6.14
+### MyPySR v0.6.14
 
-[Diff since v0.6.13](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.13...v0.6.14)
+[Diff since v0.6.13](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.13...v0.6.14)
 
 **Closed issues:**
 
 - nested task error (#43)
 - MethodError: Cannot `convert` an object of type SymbolicUtils.Term{Number, Nothing} to an object of type SymbolicUtils.Pow{Number, SymbolicUtils.Term{Number, Nothing}, Float32, Nothing} (#44)
 
-## SymbolicRegression.jl v0.6.13
+## MyPySR.jl v0.6.13
 
-### SymbolicRegression v0.6.13
+### MyPySR v0.6.13
 
-[Diff since v0.6.12](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.12...v0.6.13)
+[Diff since v0.6.12](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.12...v0.6.13)
 
-## SymbolicRegression.jl v0.6.12
+## MyPySR.jl v0.6.12
 
-### SymbolicRegression v0.6.12
+### MyPySR v0.6.12
 
-[Diff since v0.6.11](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.11...v0.6.12)
+[Diff since v0.6.11](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.11...v0.6.12)
 
 **Closed issues:**
 
@@ -1480,21 +1480,21 @@ end
 
 - Fix index functions in SymbolicUtils (#40) (@MilesCranmer)
 
-## SymbolicRegression.jl v0.6.11
+## MyPySR.jl v0.6.11
 
-### SymbolicRegression v0.6.11
+### MyPySR v0.6.11
 
-[Diff since v0.6.10](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.10...v0.6.11)
+[Diff since v0.6.10](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.10...v0.6.11)
 
 **Merged pull requests:**
 
 - Updates for SymbolicUtils 0.13 (#37) (@AlCap23)
 
-## SymbolicRegression.jl v0.6.10
+## MyPySR.jl v0.6.10
 
-### SymbolicRegression v0.6.10
+### MyPySR v0.6.10
 
-[Diff since v0.6.9](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.9...v0.6.10)
+[Diff since v0.6.9](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.9...v0.6.10)
 
 **Closed issues:**
 
@@ -1505,64 +1505,64 @@ end
 - Add multithreading as alternative to distributed (#34) (@MilesCranmer)
 - Allow infinities in recorder (#36) (@cobac)
 
-## SymbolicRegression.jl v0.6.9
+## MyPySR.jl v0.6.9
 
-### SymbolicRegression v0.6.9
+### MyPySR v0.6.9
 
-[Diff since v0.6.8](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.8...v0.6.9)
+[Diff since v0.6.8](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.8...v0.6.9)
 
-## SymbolicRegression.jl v0.6.8
+## MyPySR.jl v0.6.8
 
-### SymbolicRegression v0.6.8
+### MyPySR v0.6.8
 
-[Diff since v0.6.7](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.7...v0.6.8)
+[Diff since v0.6.7](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.7...v0.6.8)
 
-## SymbolicRegression.jl v0.6.7
+## MyPySR.jl v0.6.7
 
-### SymbolicRegression v0.6.7
+### MyPySR v0.6.7
 
-[Diff since v0.6.6](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.6...v0.6.7)
+[Diff since v0.6.6](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.6...v0.6.7)
 
-## SymbolicRegression.jl v0.6.6
+## MyPySR.jl v0.6.6
 
-### SymbolicRegression v0.6.6
+### MyPySR v0.6.6
 
-[Diff since v0.6.5](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.5...v0.6.6)
+[Diff since v0.6.5](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.5...v0.6.6)
 
-## SymbolicRegression.jl v0.6.5
+## MyPySR.jl v0.6.5
 
-### SymbolicRegression v0.6.5
+### MyPySR v0.6.5
 
-[Diff since v0.6.4](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.4...v0.6.5)
+[Diff since v0.6.4](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.4...v0.6.5)
 
-## SymbolicRegression.jl v0.6.4
+## MyPySR.jl v0.6.4
 
-### SymbolicRegression v0.6.4
+### MyPySR v0.6.4
 
-[Diff since v0.6.3](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.3...v0.6.4)
+[Diff since v0.6.3](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.3...v0.6.4)
 
-## SymbolicRegression.jl v0.6.3
+## MyPySR.jl v0.6.3
 
-### SymbolicRegression v0.6.3
+### MyPySR v0.6.3
 
-[Diff since v0.6.2](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.2...v0.6.3)
+[Diff since v0.6.2](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.2...v0.6.3)
 
-## SymbolicRegression.jl v0.6.2
+## MyPySR.jl v0.6.2
 
-### SymbolicRegression v0.6.2
+### MyPySR v0.6.2
 
-[Diff since v0.6.1](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.1...v0.6.2)
+[Diff since v0.6.1](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.1...v0.6.2)
 
 **Closed issues:**
 
 - Data recorder (#27)
 - Long-running parallel jobs have small percentage of processes hang (#28)
 
-## SymbolicRegression.jl v0.6.1
+## MyPySR.jl v0.6.1
 
-### SymbolicRegression v0.6.1
+### MyPySR v0.6.1
 
-[Diff since v0.6.0](https://github.com/MilesCranmer/SymbolicRegression.jl/compare/v0.6.0...v0.6.1)
+[Diff since v0.6.0](https://github.com/MilesCranmer/MyPySR.jl/compare/v0.6.0...v0.6.1)
 
 **Merged pull requests:**
 

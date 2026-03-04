@@ -1,8 +1,8 @@
 @testitem "Aqua quality checks" begin
-    using SymbolicRegression
+    using MyPySR
     using Aqua
 
-    Aqua.test_all(SymbolicRegression; ambiguities=false)
+    Aqua.test_all(MyPySR; ambiguities=false)
 
-    Aqua.test_ambiguities(SymbolicRegression)
+    Aqua.test_ambiguities(MyPySR)
 end

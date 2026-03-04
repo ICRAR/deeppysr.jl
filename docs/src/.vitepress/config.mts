@@ -10,7 +10,7 @@ function getBaseRepository(base: string): string {
 }
 
 const baseTemp = {
-  base: '/symbolicregression/dev/',// TODO: replace this in makedocs!
+  base: '/MyPySR/dev/',// TODO: replace this in makedocs!
 }
 
 const navTemp = {
@@ -33,7 +33,7 @@ const nav = [
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
-  base: '/symbolicregression/dev/',// TODO: replace this in makedocs!
+  base: '/MyPySR/dev/',// TODO: replace this in makedocs!
   title: 'REPLACE_ME_DOCUMENTER_VITEPRESS',
   description: 'REPLACE_ME_DOCUMENTER_VITEPRESS',
   lastUpdated: true,
@@ -96,7 +96,7 @@ export default defineConfig({
     sidebar: 'REPLACE_ME_DOCUMENTER_VITEPRESS',
     editLink: 'REPLACE_ME_DOCUMENTER_VITEPRESS',
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/MilesCranmer/SymbolicRegression.jl' }
+      { icon: 'github', link: 'https://github.com/MilesCranmer/MyPySR.jl' }
     ],
     footer: {
       message: 'Made with <a href="https://documenter.juliadocs.org/stable/" target="_blank"><strong>Documenter.jl</strong></a>, <a href="https://vitepress.dev" target="_blank"><strong>VitePress</strong></a> and <a href="https://luxdl.github.io/DocumenterVitepress.jl/stable/" target="_blank"><strong>DocumenterVitepress.jl</strong></a> <br>',

@@ -1,5 +1,5 @@
-using SymbolicRegression
-using SymbolicRegression.ConstantOptimizationModule:
+using MyPySR
+using MyPySR.ConstantOptimizationModule:
     EvaluatorContext, Evaluator, GradEvaluator, specialized_options
 using DynamicExpressions
 using DifferentiationInterface: value_and_gradient

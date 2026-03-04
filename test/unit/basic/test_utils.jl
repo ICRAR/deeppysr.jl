@@ -1,6 +1,6 @@
 @testitem "Test utils" begin
-    using SymbolicRegression
-    using SymbolicRegression.UtilsModule:
+    using MyPySR
+    using MyPySR.UtilsModule:
         findmin_fast, argmin_fast, bottomk_fast, is_anonymous_function
     using Random
 

@@ -1,5 +1,5 @@
 @testitem "GraphNode evaluation" begin
-    using SymbolicRegression
+    using MyPySR
 
     options = Options(;
         binary_operators=[+, -, *, /], unary_operators=[cos, sin], maxsize=30
@@ -21,7 +21,7 @@
 end
 
 @testitem "GraphNode complexity" begin
-    using SymbolicRegression
+    using MyPySR
 
     options = Options(;
         binary_operators=[+, -, *, /], unary_operators=[cos, sin], maxsize=30
@@ -36,7 +36,7 @@ end
 end
 
 @testitem "GraphNode population" begin
-    using SymbolicRegression
+    using MyPySR
 
     options = Options(;
         binary_operators=[+, -, *, /],
@@ -58,8 +58,8 @@ end
 end
 
 @testitem "GraphNode break connection mutation" begin
-    using SymbolicRegression
-    using SymbolicRegression.MutationFunctionsModule: break_random_connection!
+    using MyPySR
+    using MyPySR.MutationFunctionsModule: break_random_connection!
     using Random: MersenneTwister
 
     options = Options(;
@@ -91,8 +91,8 @@ end
 end
 
 @testitem "GraphNode form connection mutation" begin
-    using SymbolicRegression
-    using SymbolicRegression.MutationFunctionsModule: form_random_connection!
+    using MyPySR
+    using MyPySR.MutationFunctionsModule: form_random_connection!
     using Random: MersenneTwister
 
     options = Options(;

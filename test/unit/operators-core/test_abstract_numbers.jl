@@ -1,5 +1,5 @@
 @testitem "Abstract numbers" begin
-    using SymbolicRegression
+    using MyPySR
     using Random
     include(joinpath(@__DIR__, "..", "..", "test_params.jl"))
 
@@ -7,7 +7,7 @@
     early_stop(loss::L, c) where {L} = ((loss <= L(1e-2)) && (c <= 15))
     example_loss(prediction, target) = abs2(prediction - target)
 
-    options = SymbolicRegression.Options(;
+    options = MyPySR.Options(;
         binary_operators=[+, *, -, /],
         unary_operators=[cos],
         populations=20,
@@ -39,7 +39,7 @@
 end
 
 @testitem "Testing error handling in InterfaceDataTypesModule" begin
-    using SymbolicRegression: init_value, sample_value, mutate_value
+    using MyPySR: init_value, sample_value, mutate_value
     using Random
 
     struct CustomTestType end

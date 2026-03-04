@@ -1,4 +1,4 @@
-module SymbolicRegression
+module MyPySR
 
 # Types
 export Population,
@@ -361,7 +361,7 @@ end
 
 Perform a distributed equation search for functions `f_i` which
 describe the mapping `f_i(X[:, j]) ≈ y[i, j]`. Options are
-configured using SymbolicRegression.Options(...),
+configured using MyPySR.Options(...),
 which should be passed as a keyword argument to options.
 One can turn off parallelism with `numprocs=0`,
 which is useful for debugging and profiling.
@@ -1181,6 +1181,7 @@ end
         verbosity=verbosity,
         options=options,
         record=record,
+        iteration=iteration,
     )
     num_evals += evals_from_cycle
     out_pop, evals_from_optimize = optimize_and_simplify_population(

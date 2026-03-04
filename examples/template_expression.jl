@@ -1,4 +1,4 @@
-using SymbolicRegression
+using MyPySR
 using Random: rand
 using MLJBase: machine, fit!, report, predict
 using Test: @test

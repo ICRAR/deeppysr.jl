@@ -1,12 +1,12 @@
 @testitem "Early stop condition" begin
-    using SymbolicRegression
+    using MyPySR
 
     X = randn(Float32, 5, 100)
     y = 2 * cos.(X[4, :]) + X[1, :] .^ 2
 
     early_stop(loss, c) = ((loss <= 1e-10) && (c <= 10))
 
-    options = SymbolicRegression.Options(;
+    options = MyPySR.Options(;
         binary_operators=(+, *, /, -),
         unary_operators=(cos, exp),
         populations=20,
@@ -22,10 +22,10 @@
 end
 
 @testitem "State preservation with niterations=0" begin
-    using SymbolicRegression
+    using MyPySR
     using Random
 
-    # Regression test for https://github.com/MilesCranmer/SymbolicRegression.jl/issues/178
+    # Regression test for https://github.com/MilesCranmer/MyPySR.jl/issues/178
 
     rng = MersenneTwister(42)
     X = randn(rng, 2, 10)

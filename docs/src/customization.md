@@ -1,6 +1,6 @@
 # Customization
 
-Many parts of SymbolicRegression.jl are designed to be customizable.
+Many parts of MyPySR.jl are designed to be customizable.
 
 The normal way to do this in Julia is to define a new type that subtypes
 an abstract type from a package, and then define new methods for the type,
@@ -14,7 +14,7 @@ For example, you can define a custom options type:
 AbstractOptions
 ```
 
-Any function in SymbolicRegression.jl you can generally define a new method
+Any function in MyPySR.jl you can generally define a new method
 on your custom options type, to define custom behavior.
 
 ## Custom Mutations
@@ -47,18 +47,18 @@ methods you need to implement. You can test the implementation of a given interf
 ExpressionInterface
 ```
 
-Then, for SymbolicRegression.jl, you would
+Then, for MyPySR.jl, you would
 pass `expression_type` to the `Options` constructor, as well as any
 `expression_options` you need (as a `NamedTuple`).
 
-If needed, you may need to overload `SymbolicRegression.ExpressionBuilder.extra_init_params` in
+If needed, you may need to overload `MyPySR.ExpressionBuilder.extra_init_params` in
 case your expression needs additional parameters. See the method for `ParametricExpression`
 as an example.
 
 You can look at the files `src/ParametricExpression.jl` and `src/TemplateExpression.jl`
 for more examples of custom expression types, though note that `ParametricExpression` itself
 is defined in DynamicExpressions.jl, while that file just overloads some methods for
-SymbolicRegression.jl.
+MyPySR.jl.
 
 ## Other Customizations
 

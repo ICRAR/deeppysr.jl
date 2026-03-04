@@ -1,5 +1,5 @@
 @testitem "Test complexity evaluation" begin
-    using SymbolicRegression
+    using MyPySR
 
     x1, x2, x3 = Node("x1"), Node("x2"), Node("x3")
 
@@ -25,7 +25,7 @@
 end
 
 @testitem "Test other things about complexity" begin
-    using SymbolicRegression
+    using MyPySR
 
     x1, x2, x3 = Node("x1"), Node("x2"), Node("x3")
 
@@ -67,7 +67,7 @@ end
 end
 
 @testitem "Custom complexity mapping" begin
-    using SymbolicRegression
+    using MyPySR
 
     function custom_complexity(tree)
         @test tree isa AbstractExpression

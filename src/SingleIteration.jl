@@ -25,6 +25,7 @@ function s_r_cycle(
     verbosity::Int=0,
     options::AbstractOptions,
     record::RecordType,
+    iteration::Int=0,
 )::Tuple{
     P,HallOfFame{T,L,N},Float64
 } where {T,L,D<:Dataset{T,L},N<:AbstractExpression{T},P<:Population{T,L,N}}
@@ -47,7 +48,8 @@ function s_r_cycle(
             curmaxsize,
             running_search_statistics,
             options,
-            record,
+            record;
+            iteration=iteration,
         )
         num_evals += tmp_num_evals
         for member in pop.members

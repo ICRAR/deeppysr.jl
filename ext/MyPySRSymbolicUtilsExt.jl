@@ -1,11 +1,11 @@
-module SymbolicRegressionSymbolicUtilsExt
+module MyPySRSymbolicUtilsExt
 
 using SymbolicUtils: Symbolic
-using SymbolicRegression: AbstractExpressionNode, AbstractExpression, Node, Options
-using SymbolicRegression.MLJInterfaceModule: AbstractSymbolicRegressor, get_options
+using MyPySR: AbstractExpressionNode, AbstractExpression, Node, Options
+using MyPySR.MLJInterfaceModule: AbstractSymbolicRegressor, get_options
 using DynamicExpressions: get_tree, get_operators
 
-import SymbolicRegression: node_to_symbolic, symbolic_to_node
+import MyPySR: node_to_symbolic, symbolic_to_node
 
 """
     node_to_symbolic(tree::AbstractExpressionNode, options::Options; kws...)
@@ -28,7 +28,7 @@ end
 """
     symbolic_to_node(eqn::Symbolic, options::Options; kws...)
 
-Convert a SymbolicUtils.jl expression to SymbolicRegression.jl's `Node` type.
+Convert a SymbolicUtils.jl expression to MyPySR.jl's `Node` type.
 """
 function symbolic_to_node(eqn::Symbolic, options::Options; kws...)
     return symbolic_to_node(eqn, options.operators; kws...)

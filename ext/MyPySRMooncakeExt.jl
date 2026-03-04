@@ -1,8 +1,8 @@
-module SymbolicRegressionMooncakeExt
+module MyPySRMooncakeExt
 
 using DynamicExpressions: DynamicExpressions as DE
-using SymbolicRegression: SymbolicRegression as SR
-using SymbolicRegression.ConstantOptimizationModule: count_constants_for_optimization
+using MyPySR: MyPySR as SR
+using MyPySR.ConstantOptimizationModule: count_constants_for_optimization
 using Mooncake: Mooncake
 
 function DE.extract_gradient(

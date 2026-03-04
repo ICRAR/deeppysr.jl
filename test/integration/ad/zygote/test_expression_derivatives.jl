@@ -1,5 +1,5 @@
 @testitem "Test derivatives" begin
-    using SymbolicRegression
+    using MyPySR
     using Zygote: Zygote
     using Random: MersenneTwister
 
@@ -36,8 +36,8 @@
 end
 
 @testitem "Test derivatives during optimization" begin
-    using SymbolicRegression
-    using SymbolicRegression.ConstantOptimizationModule:
+    using MyPySR
+    using MyPySR.ConstantOptimizationModule:
         Evaluator, GradEvaluator, EvaluatorContext
     using DynamicExpressions
     using Zygote: Zygote
@@ -69,8 +69,8 @@ end
 end
 
 @testitem "Test derivatives of parametric expression during optimization" begin
-    using SymbolicRegression
-    using SymbolicRegression.ConstantOptimizationModule: specialized_options
+    using MyPySR
+    using MyPySR.ConstantOptimizationModule: specialized_options
     using DynamicExpressions
     using Zygote: Zygote
     using Random: MersenneTwister

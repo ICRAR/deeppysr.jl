@@ -1,6 +1,6 @@
 @testitem "Test RunningSearchStatistics" begin
-    using SymbolicRegression
-    using SymbolicRegression.AdaptiveParsimonyModule:
+    using MyPySR
+    using MyPySR.AdaptiveParsimonyModule:
         RunningSearchStatistics, update_frequencies!, move_window!, normalize_frequencies!
     using Random
 

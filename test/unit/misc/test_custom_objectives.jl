@@ -1,6 +1,6 @@
 @testitem "Test whether custom objectives work." begin
-    using SymbolicRegression
-    using SymbolicRegression: OperatorEnum, string_tree
+    using MyPySR
+    using MyPySR: OperatorEnum, string_tree
     include(joinpath(@__DIR__, "..", "..", "test_params.jl"))
 
     def = quote

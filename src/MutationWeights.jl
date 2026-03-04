@@ -14,7 +14,7 @@ You can create custom mutation weight types by subtyping `AbstractMutationWeight
 To create a custom mutation weighting scheme with new mutation types, define a new subtype of `AbstractMutationWeights` and implement the necessary fields. Here's an example using `Base.@kwdef` to define the struct with default values:
 
 ```julia
-using SymbolicRegression: AbstractMutationWeights
+using MyPySR: AbstractMutationWeights
 
 # Define custom mutation weights with default values
 Base.@kwdef struct MyMutationWeights <: AbstractMutationWeights
@@ -35,7 +35,7 @@ const MY_MUTATIONS = [
 ]
 
 # Import the `sample_mutation` function to overload it
-import SymbolicRegression: sample_mutation
+import MyPySR: sample_mutation
 using StatsBase: StatsBase
 
 # Overload the `sample_mutation` function
@@ -50,7 +50,7 @@ function sample_mutation(w::MyMutationWeights)
 end
 
 # Pass it when defining `Options`:
-using SymbolicRegression: Options
+using MyPySR: Options
 options = Options(mutation_weights=MyMutationWeights())
 ```
 
@@ -62,8 +62,8 @@ To integrate your custom mutations into the mutation process, ensure that the mu
 
 - [`MutationWeights`](@ref): A concrete implementation of `AbstractMutationWeights` that defines default mutation weightings.
 - [`sample_mutation`](@ref): Function to sample a mutation based on current mutation weights.
-- [`mutate!`](@ref SymbolicRegression.MutateModule.mutate!): Function to apply a mutation to an expression tree.
-- [`AbstractOptions`](@ref SymbolicRegression.OptionsStruct.AbstractOptions): See how to extend abstract types for customizing options.
+- [`mutate!`](@ref MyPySR.MutateModule.mutate!): Function to apply a mutation to an expression tree.
+- [`AbstractOptions`](@ref MyPySR.OptionsStruct.AbstractOptions): See how to extend abstract types for customizing options.
 """
 abstract type AbstractMutationWeights end
 
@@ -98,12 +98,13 @@ will be normalized to sum to 1.0 after initialization.
 
 # See Also
 
-- [`AbstractMutationWeights`](@ref SymbolicRegression.CoreModule.MutationWeightsModule.AbstractMutationWeights): Use to define custom mutation weight types.
+- [`AbstractMutationWeights`](@ref MyPySR.CoreModule.MutationWeightsModule.AbstractMutationWeights): Use to define custom mutation weight types.
 """
 Base.@kwdef mutable struct MutationWeights <: AbstractMutationWeights
     mutate_constant::Float64 = 0.0353
     mutate_operator::Float64 = 3.63
     mutate_feature::Float64 = 0.1
+    prune_variable::Float64 = 1.0
     swap_operands::Float64 = 0.00608
     rotate_tree::Float64 = 1.42
     add_node::Float64 = 0.0771

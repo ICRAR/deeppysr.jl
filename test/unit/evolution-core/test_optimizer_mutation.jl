@@ -1,9 +1,9 @@
 @testitem "Test optimization mutation" begin
-    using SymbolicRegression
-    using SymbolicRegression: SymbolicRegression
-    using SymbolicRegression: Dataset, RunningSearchStatistics, RecordType
+    using MyPySR
+    using MyPySR: MyPySR
+    using MyPySR: Dataset, RunningSearchStatistics, RecordType
     using Optim: Optim
-    using SymbolicRegression.MutateModule: next_generation
+    using MyPySR.MutateModule: next_generation
     using DynamicExpressions: get_scalar_constants
 
     mutation_weights = (; optimize=1e30)  # We also test whether a named tuple works.

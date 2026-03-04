@@ -6,16 +6,16 @@
     end
 
     try
-        SymbolicRegression.__dispatch_doctor_unsable_test()
+        MyPySR.__dispatch_doctor_unsable_test()
     catch e
         @error "Dispatch doctor is still enabled" exception=(e, catch_backtrace())
         @test false
     end
 
-    using SymbolicRegression
+    using MyPySR
     using JET
 
-    JET.test_package(SymbolicRegression; target_defined_modules=true)
+    JET.test_package(MyPySR; target_defined_modules=true)
 
     # JET throws on failure, so reaching here means success.
     @test true

@@ -1,8 +1,8 @@
 using Documenter
 using DocumenterVitepress
 using SymbolicUtils
-using SymbolicRegression
-using SymbolicRegression:
+using MyPySR
+using MyPySR:
     AbstractExpression,
     ExpressionInterface,
     Dataset,
@@ -28,7 +28,7 @@ proper_yaml = """```@raw html
 layout: home
 
 hero:
-  name: SymbolicRegression.jl
+  name: MyPySR.jl
   text: Discover Mathematical Laws from Data
   tagline: Fast, flexible evolutionary algorithms for interpretable machine learning
   actions:
@@ -40,10 +40,10 @@ hero:
       link: /api
     - theme: alt
       text: View on GitHub
-      link: https://github.com/MilesCranmer/SymbolicRegression.jl
+      link: https://github.com/MilesCranmer/MyPySR.jl
   image:
     src: /logo.png
-    alt: SymbolicRegression.jl
+    alt: MyPySR.jl
 
 features:
   - icon: 🔬
@@ -121,10 +121,10 @@ readme = replace(readme, r"\*\*Contents\*\*:.*?(?=## )"s => s"") # Remove Conten
 readme = replace(readme, r"## Contributors ✨.*$"s => s"") # Remove Contributors section onwards
 readme = replace( # Convert video URL to proper video tag wrapped in @raw html for VitePress
     readme,
-    r"https://github.com/MilesCranmer/SymbolicRegression.jl/assets/7593028/f5b68f1f-9830-497f-a197-6ae332c94ee0" => """```@raw html
+    r"https://github.com/MilesCranmer/MyPySR.jl/assets/7593028/f5b68f1f-9830-497f-a197-6ae332c94ee0" => """```@raw html
 <div align="center">
 <video width="800" height="600" controls>
-<source src="https://github.com/MilesCranmer/SymbolicRegression.jl/assets/7593028/f5b68f1f-9830-497f-a197-6ae332c94ee0" type="video/mp4">
+<source src="https://github.com/MilesCranmer/MyPySR.jl/assets/7593028/f5b68f1f-9830-497f-a197-6ae332c94ee0" type="video/mp4">
 </video>
 </div>
 ```""",
@@ -187,7 +187,7 @@ function fix_vitepress_base_path()
     base_path = if deployment_target == "cambridge"
         "/symbolicregression/dev/"
     else
-        "/SymbolicRegression.jl/dev/"
+        "/MyPySR.jl/dev/"
     end
 
     # The version picker should link to sibling versions that live one
@@ -286,7 +286,7 @@ else
     # Default astroautomata deployment
     deploy_decision = Documenter.deploy_folder(
         deploy_config;
-        repo="github.com/MilesCranmer/SymbolicRegression.jl",
+        repo="github.com/MilesCranmer/MyPySR.jl",
         devbranch="master",
         devurl="dev",
         push_preview=true,
@@ -308,21 +308,21 @@ current_version = let
 end
 
 DocMeta.setdocmeta!(
-    SymbolicRegression,
+    MyPySR,
     :DocTestSetup,
     :(using LossFunctions, DynamicExpressions);
     recursive=true,
 )
 
 makedocs(;
-    sitename="SymbolicRegression.jl",
+    sitename="MyPySR.jl",
     authors="Miles Cranmer",
     version=current_version,
     doctest=true,
     clean=get(ENV, "DOCUMENTER_PRODUCTION", "false") == "true",
     warnonly=[:docs_block, :cross_references, :missing_docs],
     format=DocumenterVitepress.MarkdownVitepress(;
-        repo="github.com/MilesCranmer/SymbolicRegression.jl",
+        repo="github.com/MilesCranmer/MyPySR.jl",
         devbranch="master",
         devurl="dev",
         deploy_url=nothing,
@@ -342,7 +342,7 @@ makedocs(;
             "Parameterized Expressions" => "examples/parameterized_function.md",
             "Parameterized Template Expressions" => "examples/template_parametric_expression.md",
             "Custom Types" => "examples/custom_types.md",
-            "Using SymbolicRegression.jl on a Cluster" => "slurm.md",
+            "Using MyPySR.jl on a Cluster" => "slurm.md",
         ],
         "API" => "api.md",
         "Losses" => "losses.md",
@@ -399,7 +399,7 @@ function fix_vitepress_production_output()
             content,
             r"<div><hr><p>layout: home</p>.*?<hr>" => """<div class="VPDoc">
                                                       <div class="vp-doc">
-                                                      <h1>SymbolicRegression.jl</h1>
+                                                      <h1>MyPySR.jl</h1>
                                                       <p><strong>Note:</strong> VitePress home layout not working in production mode. Please use the dev server or check the documentation.</p>
                                                       </div>
                                                       </div>""";
@@ -422,7 +422,7 @@ deployment_target = get(ENV, "DEPLOYMENT_TARGET", "astroautomata")
 
 if deployment_target == "astroautomata"
     DocumenterVitepress.deploydocs(;
-        repo="github.com/MilesCranmer/SymbolicRegression.jl.git",
+        repo="github.com/MilesCranmer/MyPySR.jl.git",
         push_preview=true,
         target="build",
         devbranch="master",

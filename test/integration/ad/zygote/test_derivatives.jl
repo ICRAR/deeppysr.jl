@@ -1,6 +1,6 @@
 @testitem "Test derivatives" begin
-    using SymbolicRegression
-    using SymbolicRegression: eval_diff_tree_array, eval_grad_tree_array
+    using MyPySR
+    using MyPySR: eval_diff_tree_array, eval_grad_tree_array
     using Random
     using Zygote
     using LinearAlgebra
@@ -126,7 +126,7 @@
 
     println("Testing NodeIndex.")
 
-    using SymbolicRegression: get_scalar_constants, NodeIndex, index_constants
+    using MyPySR: get_scalar_constants, NodeIndex, index_constants
 
     options = Options(;
         binary_operators=(+, *, -, /, pow_abs2), unary_operators=(custom_cos, exp, sin)

@@ -1,6 +1,6 @@
 @testitem "Variable names - single outputs" begin
-    using SymbolicRegression
-    using SymbolicRegression: Node
+    using MyPySR
+    using MyPySR: Node
     using MLJBase
     using SymbolicUtils
     using Random: MersenneTwister
@@ -36,7 +36,7 @@
 end
 
 @testitem "Variable names - multiple outputs" begin
-    using SymbolicRegression
+    using MyPySR
     using MLJBase
     using Random: MersenneTwister
 
@@ -72,7 +72,7 @@ end
 end
 
 @testitem "Variable names - named outputs" begin
-    using SymbolicRegression
+    using MyPySR
     using MLJBase
     using Random: MersenneTwister
 
@@ -96,7 +96,7 @@ end
 end
 
 @testitem "Good predictions" begin
-    using SymbolicRegression
+    using MyPySR
     using MLJBase
     using Random: MersenneTwister
 
@@ -165,7 +165,7 @@ end
 end
 
 @testitem "Helpful errors" begin
-    using SymbolicRegression
+    using MyPySR
     using MLJBase
     using Random: MersenneTwister
 
@@ -190,7 +190,7 @@ end
 end
 
 @testitem "Unfinished search" begin
-    using SymbolicRegression
+    using MyPySR
     using MLJBase
     using Suppressor
     using Random: MersenneTwister
@@ -203,7 +203,7 @@ end
     _, hof = mach.fitresult.state
     hof.exists .= false
     # Recompute the report:
-    mach.report[:fit] = SymbolicRegression.MLJInterfaceModule.full_report(
+    mach.report[:fit] = MyPySR.MLJInterfaceModule.full_report(
         model, mach.fitresult
     )
     @test report(mach).best_idx == 0
@@ -222,7 +222,7 @@ end
     foreach(hofs) do hof
         hof.exists .= false
     end
-    mach.report[:fit] = SymbolicRegression.MLJInterfaceModule.full_report(
+    mach.report[:fit] = MyPySR.MLJInterfaceModule.full_report(
         model, mach.fitresult
     )
     @test report(mach).best_idx == [0, 0, 0]
@@ -234,8 +234,8 @@ end
 end
 
 @testitem "MLJ options caching fix" begin
-    using SymbolicRegression
-    using SymbolicRegression: WarmStartIncompatibleError
+    using MyPySR
+    using MyPySR: WarmStartIncompatibleError
     using MLJBase
     using Random: MersenneTwister
     using Suppressor

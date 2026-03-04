@@ -1,6 +1,6 @@
 @testitem "Test tournament selection" begin
     println("Testing whether tournament_selection_p works.")
-    using SymbolicRegression
+    using MyPySR
     using DynamicExpressions: with_type_parameters, @parse_expression
     using Test
     include(joinpath(@__DIR__, "..", "..", "test_params.jl"))
@@ -35,11 +35,11 @@
 
         pop = Population(members)
 
-        dummy_running_stats = SymbolicRegression.AdaptiveParsimonyModule.RunningSearchStatistics(;
+        dummy_running_stats = MyPySR.AdaptiveParsimonyModule.RunningSearchStatistics(;
             options=options
         )
         best_pop_member = [
-            SymbolicRegression.best_of_sample(pop, dummy_running_stats, options).cost for
+            MyPySR.best_of_sample(pop, dummy_running_stats, options).cost for
             j in 1:100
         ]
 

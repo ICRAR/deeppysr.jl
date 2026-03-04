@@ -1,11 +1,11 @@
 @testitem "Testing whether deterministic mode works." begin
-    using SymbolicRegression
+    using MyPySR
     using Random
 
     X = 2 .* randn(MersenneTwister(0), Float32, 2, 1000)
     y = 3 * cos.(X[2, :]) + X[1, :] .^ 2 .- 2
 
-    options = SymbolicRegression.Options(;
+    options = MyPySR.Options(;
         binary_operators=(+, *, /, -),
         unary_operators=(cos,),
         crossover_probability=0.0,  # required for recording, as not set up to track crossovers.

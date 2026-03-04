@@ -1,7 +1,7 @@
 @testitem "Dimensional analysis" begin
-    using SymbolicRegression
-    using SymbolicRegression.InterfaceDynamicQuantitiesModule: get_units
-    using SymbolicRegression.DimensionalAnalysisModule: violates_dimensional_constraints
+    using MyPySR
+    using MyPySR.InterfaceDynamicQuantitiesModule: get_units
+    using MyPySR.DimensionalAnalysisModule: violates_dimensional_constraints
     using DynamicQuantities
     using DynamicQuantities: DEFAULT_DIM_BASE_TYPE
 
@@ -101,8 +101,8 @@
 end
 
 @testitem "Search with dimensional constraints" begin
-    using SymbolicRegression
-    using SymbolicRegression.DimensionalAnalysisModule: violates_dimensional_constraints
+    using MyPySR
+    using MyPySR.DimensionalAnalysisModule: violates_dimensional_constraints
     using Random: MersenneTwister
 
     rng = MersenneTwister(0)
@@ -148,7 +148,7 @@ end
 end
 
 @testitem "Operator compatibility" begin
-    using SymbolicRegression
+    using MyPySR
     using DynamicQuantities
 
     ## square cube plus sub mult greater cond relu logical_or logical_and safe_pow atanh_clip
@@ -191,7 +191,7 @@ end
 end
 
 @testitem "Search with dimensional constraints on output" begin
-    using SymbolicRegression
+    using MyPySR
     using MLJBase: MLJBase as MLJ
     using DynamicQuantities
     using Random: MersenneTwister
@@ -317,7 +317,7 @@ end
 end
 
 @testitem "Should error on mismatched units" begin
-    using SymbolicRegression
+    using MyPySR
     using DynamicQuantities
 
     X = randn(11, 50)
@@ -326,7 +326,7 @@ end
 end
 
 @testitem "Should print units" begin
-    using SymbolicRegression
+    using MyPySR
     using DynamicQuantities
 
     X = randn(5, 64)
@@ -390,8 +390,8 @@ end
 end
 
 @testitem "Dimensionless constants" begin
-    using SymbolicRegression
-    using SymbolicRegression.DimensionalAnalysisModule: violates_dimensional_constraints
+    using MyPySR
+    using MyPySR.DimensionalAnalysisModule: violates_dimensional_constraints
     using DynamicQuantities
     using Test
 
@@ -434,11 +434,11 @@ end
 end
 
 @testitem "Miscellaneous tests of unit interface" begin
-    using SymbolicRegression
+    using MyPySR
     using DynamicQuantities
-    using SymbolicRegression.DimensionalAnalysisModule: @maybe_return_call, WildcardQuantity
-    using SymbolicRegression.MLJInterfaceModule: unwrap_units_single
-    using SymbolicRegression.InterfaceDynamicQuantitiesModule: get_dimensions_type
+    using MyPySR.DimensionalAnalysisModule: @maybe_return_call, WildcardQuantity
+    using MyPySR.MLJInterfaceModule: unwrap_units_single
+    using MyPySR.InterfaceDynamicQuantitiesModule: get_dimensions_type
     using MLJModelInterface: MLJModelInterface as MMI
 
     function test_return_call(op::Function, w...)

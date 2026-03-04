@@ -1,9 +1,9 @@
 @testitem "Testing fast-cycle and custom variable names" begin
-    using SymbolicRegression
+    using MyPySR
     using Random
     include(joinpath(@__DIR__, "..", "..", "test_params.jl"))
 
-    options = SymbolicRegression.Options(;
+    options = MyPySR.Options(;
         default_params...,
         binary_operators=(+, *),
         unary_operators=(cos,),
@@ -52,7 +52,7 @@
     println("Testing whether state saving works with changed loss function.")
     previous_loss = best.loss
     new_loss(x, y) = sum(abs2, x - y) * 0.1
-    options = SymbolicRegression.Options(;
+    options = MyPySR.Options(;
         default_params...,
         binary_operators=(+, *),
         unary_operators=(cos,),

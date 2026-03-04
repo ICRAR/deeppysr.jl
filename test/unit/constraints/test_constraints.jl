@@ -1,7 +1,7 @@
 @testitem "Test constraints interface" begin
     using DynamicExpressions: count_depth
-    using SymbolicRegression
-    using SymbolicRegression: check_constraints
+    using MyPySR
+    using MyPySR: check_constraints
     include(joinpath(@__DIR__, "..", "..", "test_params.jl"))
 
     _inv(x) = 1 / x

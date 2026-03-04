@@ -1,6 +1,6 @@
 @testitem "Test SymbolicUtils integration" begin
     using SymbolicUtils
-    using SymbolicRegression
+    using MyPySR
     using Test
 
     _inv(x) = 1 / x

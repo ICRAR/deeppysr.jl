@@ -1,5 +1,5 @@
 @testitem "Dataset construction" begin
-    using SymbolicRegression
+    using MyPySR
 
     dataset = Dataset(randn(3, 32), randn(Float32, 32); weights=randn(Float32, 32))
     @test typeof(dataset.X) == Matrix{Float64}
@@ -8,7 +8,7 @@
 end
 
 @testitem "Dataset with deprecated kwarg" begin
-    using SymbolicRegression
+    using MyPySR
     using DispatchDoctor: allow_unstable
     dataset = allow_unstable() do
         Dataset(randn(ComplexF32, 3, 32), randn(ComplexF32, 32); loss_type=Float64)
@@ -17,7 +17,7 @@ end
 end
 
 @testitem "Vector output dataset" begin
-    using SymbolicRegression
+    using MyPySR
 
     X = randn(Float64, 3, 32)
     y = [ntuple(_ -> randn(Float64), 3) for _ in 1:32]

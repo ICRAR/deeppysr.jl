@@ -1,6 +1,6 @@
 @testitem "Single output, single guess" begin
-    using SymbolicRegression
-    using SymbolicRegression: calculate_pareto_frontier
+    using MyPySR
+    using MyPySR: calculate_pareto_frontier
     using Test
 
     X = randn(2, 50)
@@ -26,8 +26,8 @@
 end
 
 @testitem "parse_guesses with NamedTuple" begin
-    using SymbolicRegression
-    using SymbolicRegression: parse_guesses, Dataset, PopMember
+    using MyPySR
+    using MyPySR: parse_guesses, Dataset, PopMember
     using Test
 
     # Create test data
@@ -78,8 +78,8 @@ end
 end
 
 @testitem "parse_guesses with NamedTuple and parameters" begin
-    using SymbolicRegression
-    using SymbolicRegression: parse_guesses, Dataset, PopMember
+    using MyPySR
+    using MyPySR: parse_guesses, Dataset, PopMember
     using Test
 
     # Create test data
@@ -108,8 +108,8 @@ end
 end
 
 @testitem "NamedTuple guesses with different variable names" begin
-    using SymbolicRegression
-    using SymbolicRegression: calculate_pareto_frontier
+    using MyPySR
+    using MyPySR: calculate_pareto_frontier
     using Test
 
     X = randn(3, 20)
@@ -144,8 +144,8 @@ end
 end
 
 @testitem "Float32 dataset with Float64 guess literals" begin
-    using SymbolicRegression
-    using SymbolicRegression: parse_guesses, Dataset, PopMember
+    using MyPySR
+    using MyPySR: parse_guesses, Dataset, PopMember
     using Test
 
     # Create Float32 dataset
@@ -177,8 +177,8 @@ end
 end
 
 @testitem "Custom operators in string guesses" begin
-    using SymbolicRegression
-    using SymbolicRegression: parse_guesses, Dataset, PopMember, calculate_pareto_frontier
+    using MyPySR
+    using MyPySR: parse_guesses, Dataset, PopMember, calculate_pareto_frontier
     using Test
 
     # Define custom operators
@@ -232,8 +232,8 @@ end
 end
 
 @testitem "Custom operators in equation_search guesses" begin
-    using SymbolicRegression
-    using SymbolicRegression: calculate_pareto_frontier
+    using MyPySR
+    using MyPySR: calculate_pareto_frontier
     using Test
 
     # Define custom operators
@@ -268,8 +268,8 @@ end
 end
 
 @testitem "Custom operators error handling in guesses" begin
-    using SymbolicRegression
-    using SymbolicRegression: parse_guesses, Dataset, PopMember
+    using MyPySR
+    using MyPySR: parse_guesses, Dataset, PopMember
     using Test
 
     # Define custom operator
@@ -295,8 +295,8 @@ end
 end
 
 @testitem "Custom operators with NamedTuple guesses" begin
-    using SymbolicRegression
-    using SymbolicRegression: parse_guesses, Dataset, PopMember
+    using MyPySR
+    using MyPySR: parse_guesses, Dataset, PopMember
     using Test
 
     # Define custom operators
@@ -334,8 +334,8 @@ end
 end
 
 @testitem "Smoke test migration with multiple outputs and templates" begin
-    using SymbolicRegression
-    using SymbolicRegression: calculate_pareto_frontier
+    using MyPySR
+    using MyPySR: calculate_pareto_frontier
     using Test
 
     # Multi-output data
@@ -363,8 +363,8 @@ end
 end
 
 @testitem "parse_guesses with mix of strings and expression objects" begin
-    using SymbolicRegression
-    using SymbolicRegression: parse_guesses, Dataset, PopMember
+    using MyPySR
+    using MyPySR: parse_guesses, Dataset, PopMember
     using Test
     using DynamicExpressions: @parse_expression
 
@@ -406,8 +406,8 @@ end
 end
 
 @testitem "maxsize warning" begin
-    using SymbolicRegression
-    using SymbolicRegression: parse_guesses, Dataset, PopMember
+    using MyPySR
+    using MyPySR: parse_guesses, Dataset, PopMember
     using Test
     using Logging
 
@@ -438,8 +438,8 @@ end
 end
 
 @testitem "Vector of vectors input for single output" begin
-    using SymbolicRegression
-    using SymbolicRegression: parse_guesses, Dataset, PopMember
+    using MyPySR
+    using MyPySR: parse_guesses, Dataset, PopMember
     using Test
 
     X = Float64[1.0 2.0; 3.0 4.0]
@@ -457,8 +457,8 @@ end
 end
 
 @testitem "Multiple outputs guesses format validation" begin
-    using SymbolicRegression
-    using SymbolicRegression: parse_guesses, Dataset, PopMember
+    using MyPySR
+    using MyPySR: parse_guesses, Dataset, PopMember
     using Test
 
     datasets = [Dataset(randn(2, 10), randn(10)) for _ in 1:2]
@@ -473,7 +473,7 @@ end
 end
 
 @testitem "File saving with niterations=0" begin
-    using SymbolicRegression
+    using MyPySR
     using Test
     using Random: MersenneTwister
 

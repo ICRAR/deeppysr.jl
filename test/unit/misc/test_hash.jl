@@ -1,5 +1,5 @@
 @testitem "Test hash of tree" begin
-    using SymbolicRegression
+    using MyPySR
 
     options = Options(; binary_operators=(+, *, ^, /, greater), unary_operators=(cos,))
     @extend_operators options

@@ -1,10 +1,10 @@
 @testitem "Test crossover mutation" begin
     println("Testing crossover function.")
-    using SymbolicRegression
-    using SymbolicRegression: crossover_trees
+    using MyPySR
+    using MyPySR: crossover_trees
     include(joinpath(@__DIR__, "..", "..", "test_params.jl"))
 
-    options = SymbolicRegression.Options(;
+    options = MyPySR.Options(;
         default_params...,
         binary_operators=(+, *, /, -),
         unary_operators=(cos, exp),

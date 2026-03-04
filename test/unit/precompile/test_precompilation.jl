@@ -1,5 +1,5 @@
 @testitem "Test whether the precompilation script works." begin
-    using SymbolicRegression
+    using MyPySR
 
-    SymbolicRegression.do_precompilation(Val(:compile))
+    MyPySR.do_precompilation(Val(:compile))
 end

@@ -17,7 +17,8 @@ function reg_evol_cycle(
     curmaxsize::Int,
     running_search_statistics::RunningSearchStatistics,
     options::AbstractOptions,
-    record::RecordType,
+    record::RecordType;
+    iteration::Int=0,
 )::Tuple{P,Float64} where {T<:DATA_TYPE,L<:LOSS_TYPE,P<:Population{T,L}}
     num_evals = 0.0
     n_evol_cycles = ceil(Int, pop.n / options.tournament_selection_n)
@@ -34,6 +35,7 @@ function reg_evol_cycle(
                 running_search_statistics,
                 options;
                 tmp_recorder=mutation_recorder,
+                iteration=iteration,
             )
             num_evals += tmp_num_evals
 

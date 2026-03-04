@@ -14,5 +14,5 @@ end
 ENV["SYMBOLIC_REGRESSION_TEST"] = "true"
 
 if TEST_GROUP == "integration/jet"
-    set_preferences!("SymbolicRegression", "dispatch_doctor_mode" => "disable"; force=true)
+    set_preferences!("MyPySR", "dispatch_doctor_mode" => "disable"; force=true)
 end

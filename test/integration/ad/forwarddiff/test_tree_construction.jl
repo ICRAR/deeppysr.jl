@@ -1,8 +1,8 @@
 @testitem "Test tree construction with AD" begin
-    using SymbolicRegression
+    using MyPySR
     using Random
     using Compat: Fix
-    using SymbolicRegression: eval_loss, eval_cost, Dataset
+    using MyPySR: eval_loss, eval_cost, Dataset
     using ForwardDiff
     include(joinpath(@__DIR__, "..", "..", "..", "test_params.jl"))
 

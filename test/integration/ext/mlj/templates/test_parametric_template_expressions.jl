@@ -1,5 +1,5 @@
 @testitem "creation & parameter counts" tags = [:part1] begin
-    using SymbolicRegression
+    using MyPySR
 
     # A structure that expects 1 subexpression + param vector of length 2
     struct1 = TemplateStructure{(:f,),(:p,)}(
@@ -21,7 +21,7 @@
 end
 
 @testitem "error conditions" tags = [:part2] begin
-    using SymbolicRegression
+    using MyPySR
 
     struct_bad = TemplateStructure{(:f,),(:p,)}(
         ((; f), (; p), (x,)) -> f(x) + sum(p); num_parameters=(; p=2)
@@ -74,7 +74,7 @@ end
 end
 
 @testitem "check_combiner_applicability errors" tags = [:part3] begin
-    using SymbolicRegression
+    using MyPySR
 
     bad_combiner1 = ((; f), x) -> f(x[1])
     @test_throws (
@@ -94,7 +94,7 @@ end
 end
 
 @testitem "basic evaluation" tags = [:part1] begin
-    using SymbolicRegression
+    using MyPySR
 
     # structure => f(x) + sum(params), with 2 parameters
     struct_eval = TemplateStructure{(:f,),(:p,)}(
@@ -121,7 +121,7 @@ end
 end
 
 @testitem "indexed evaluation" tags = [:part2] begin
-    using SymbolicRegression
+    using MyPySR
     using Random: MersenneTwister
     using MLJBase: matrix
 
@@ -161,8 +161,8 @@ end
 end
 
 @testitem "parameters get mutated" tags = [:part3] begin
-    using SymbolicRegression
-    using SymbolicRegression.MutationFunctionsModule: mutate_constant
+    using MyPySR
+    using MyPySR.MutationFunctionsModule: mutate_constant
     using Random: MersenneTwister
 
     struct_mut = TemplateStructure{(:f,),(:p,)}(
@@ -197,7 +197,7 @@ end
 end
 
 @testitem "Preallocated copying with parameters" tags = [:part2] begin
-    using SymbolicRegression
+    using MyPySR
     using Random: MersenneTwister
     using DynamicExpressions:
         allocate_container, copy_into!, get_contents, get_metadata, get_scalar_constants
@@ -238,7 +238,7 @@ end
 end
 
 @testitem "Zero-parameter edge case" tags = [:part3] begin
-    using SymbolicRegression
+    using MyPySR
 
     struct_zero_params = TemplateStructure{(:f,)}(
         ((; f), (x,)) -> f(x); num_parameters=nothing
@@ -259,7 +259,7 @@ end
 end
 
 @testitem "Non-Float64 parameter types" tags = [:part1] begin
-    using SymbolicRegression
+    using MyPySR
 
     struct32 = TemplateStructure{(:f,),(:p,)}(
         ((; f), (; p), (x,)) -> f(x) + sum(p); num_parameters=(; p=2)
@@ -286,8 +286,8 @@ end
 end
 
 @testitem "multi-parameter expressions" tags = [:part2] begin
-    using SymbolicRegression
-    using SymbolicRegression.MutationFunctionsModule: mutate_constant
+    using MyPySR
+    using MyPySR.MutationFunctionsModule: mutate_constant
     using DynamicExpressions:
         allocate_container, copy_into!, get_metadata, get_scalar_constants
     using Random: MersenneTwister
@@ -359,7 +359,7 @@ end
 end
 
 @testitem "printing" tags = [:part3] begin
-    using SymbolicRegression
+    using MyPySR
 
     struct1 = TemplateStructure{(:f,),(:p,)}(
         ((; f), (; p), (x,)) -> f(x) + sum(p); num_parameters=(; p=2)
@@ -385,7 +385,7 @@ end
 end
 
 @testitem "indexed multi-parameter expressions" tags = [:part1] begin
-    using SymbolicRegression
+    using MyPySR
     using Random: MersenneTwister
     using MLJBase: matrix
 

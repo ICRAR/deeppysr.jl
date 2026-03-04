@@ -1,5 +1,5 @@
 @testitem "Test validity of integer expression evaluation" begin
-    using SymbolicRegression
+    using MyPySR
     using Random
     include(joinpath(@__DIR__, "..", "..", "test_params.jl"))
 

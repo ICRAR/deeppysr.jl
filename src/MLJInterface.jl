@@ -648,9 +648,9 @@ end
 
 MMI.metadata_pkg(
     AbstractSymbolicRegressor;
-    name="SymbolicRegression",
+    name="MyPySR",
     uuid="8254be44-1295-4e6a-a16d-46603ac705cb",
-    url="https://github.com/MilesCranmer/SymbolicRegression.jl",
+    url="https://github.com/MilesCranmer/MyPySR.jl",
     julia=true,
     license="Apache-2.0",
     is_wrapper=false,
@@ -671,7 +671,7 @@ for model in [:SRRegressor, :SRTestRegressor]
             target_scitype=AbstractVector{<:MMI.Continuous},
             supports_weights=true,
             reports_feature_importances=false,
-            load_path=($("SymbolicRegression.MLJInterfaceModule." * string(model))),
+            load_path=($("MyPySR.MLJInterfaceModule." * string(model))),
             human_name="Symbolic Regression via Evolutionary Search",
         )
     end
@@ -686,7 +686,7 @@ for model in [:MultitargetSRRegressor, :MultitargetSRTestRegressor]
             },
             supports_weights=true,
             reports_feature_importances=false,
-            load_path=($("SymbolicRegression.MLJInterfaceModule." * string(model))),
+            load_path=($("MyPySR.MLJInterfaceModule." * string(model))),
             human_name="Multi-Target Symbolic Regression via Evolutionary Search",
         )
     end
@@ -747,7 +747,7 @@ function tag_with_docstring(model_name::Symbol, description::String, bottom_matt
         type will automatically be set to `L`.
     - `selection_method::Function`: Function to selection expression from
         the Pareto frontier for use in `predict`.
-        See `SymbolicRegression.MLJInterfaceModule.choose_best` for an example.
+        See `MyPySR.MLJInterfaceModule.choose_best` for an example.
         This function should return a single integer specifying
         the index of the expression to use. By default, this maximizes
         the score (a pound-for-pound rating) of expressions reaching the threshold
@@ -876,7 +876,7 @@ eval(
 
     ```julia
     using MLJ
-    SRRegressor = @load SRRegressor pkg=SymbolicRegression
+    SRRegressor = @load SRRegressor pkg=MyPySR
     X, y = @load_boston
     model = SRRegressor(binary_operators=[+, -, *], unary_operators=[exp], niterations=100)
     mach = machine(model, X, y)
@@ -892,7 +892,7 @@ eval(
     ```julia
     using MLJ
     using DynamicQuantities
-    SRegressor = @load SRRegressor pkg=SymbolicRegression
+    SRegressor = @load SRRegressor pkg=MyPySR
 
     X = (; x1=rand(32) .* us"km/h", x2=rand(32) .* us"km")
     y = @. X.x2 / X.x1 + 0.5us"h"
@@ -1007,7 +1007,7 @@ eval(
 
     ```julia
     using MLJ
-    MultitargetSRRegressor = @load MultitargetSRRegressor pkg=SymbolicRegression
+    MultitargetSRRegressor = @load MultitargetSRRegressor pkg=MyPySR
     X = (a=rand(100), b=rand(100), c=rand(100))
     Y = (y1=(@. cos(X.c) * 2.1 - 0.9), y2=(@. X.a * X.b + X.c))
     model = MultitargetSRRegressor(binary_operators=[+, -, *], unary_operators=[exp], niterations=100)
