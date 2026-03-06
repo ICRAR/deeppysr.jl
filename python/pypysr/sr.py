@@ -1,9 +1,61 @@
 # numpy and pandas are only required when fitting or handling results.
 # import lazily inside methods so that constructing the regressor is cheap
-from juliacall import Main as jl
 import os
-import numpy as np
-import pandas as pd
+
+_julia_initialized = False
+
+def _initialize_julia():
+    global _julia_initialized
+    if _julia_initialized:
+        return
+    
+    from juliacall import Main as jl
+    # Initialize Julia and load MyPySR
+    # We assume MyPySR.jl is bundled with the package.
+    julia_src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "julia_src"))
+    jl.seval('using Pkg')
+    jl.Pkg.activate(julia_src_path)
+    # Ensure dependencies are installed
+    if not os.path.exists(os.path.join(julia_src_path, "Manifest.toml")):
+        jl.Pkg.instantiate()
+    jl.seval('using MyPySR, Optim, LineSearches')
+    
+    # Define a helper function in Julia to ensure proper typing for Options
+    jl.seval("""
+    function __make_py_options(;kwargs...)
+        typed_kwargs = Dict{Symbol, Any}(kwargs)
+        
+        # Convert PyList to Vector
+        if haskey(typed_kwargs, :binary_operators)
+            typed_kwargs[:binary_operators] = Vector{Any}(typed_kwargs[:binary_operators])
+        end
+        if haskey(typed_kwargs, :unary_operators)
+            typed_kwargs[:unary_operators] = Vector{Any}(typed_kwargs[:unary_operators])
+        end
+
+        # Float32 conversions for specific fields
+        f32_fields = (:alpha, :parsimony, :adaptive_parsimony_scaling, 
+                      :variable_prune_max, :tournament_selection_p, 
+                      :crossover_probability, :perturbation_factor,
+                      :dimensional_constraint_penalty, :fraction_replaced,
+                      :fraction_replaced_hof, :optimizer_probability,
+                      :probability_negate_constant)
+        
+        for field in f32_fields
+            if haskey(typed_kwargs, field) && typed_kwargs[field] !== nothing
+                typed_kwargs[field] = Float32(typed_kwargs[field])
+            end
+        end
+        
+        return MyPySR.Options(;typed_kwargs...)
+    end
+    """)
+    _julia_initialized = True
+
+def _get_jl():
+    _initialize_julia()
+    from juliacall import Main as jl
+    return jl
 
 
 # wrappers for TemplateExpressionSpec and TemplateStructure
@@ -16,6 +68,7 @@ class TemplateExpressionSpec:
     """
 
     def __init__(self, *args, **kwargs):
+        jl = _get_jl()
         # move `structure` keyword into positional args if provided
         if 'structure' in kwargs:
             struct = kwargs.pop('structure')
@@ -36,6 +89,7 @@ class TemplateStructure:
     """
 
     def __init__(self, *args, **kwargs):
+        jl = _get_jl()
         self._jl = jl.MyPySR.TemplateStructure(*args, **kwargs)
 
     def __getattr__(self, name):
@@ -43,17 +97,6 @@ class TemplateStructure:
 
     def __repr__(self):
         return f"TemplateStructure({self._jl})"
-
-
-# Initialize Julia and load MyPySR
-# We assume MyPySR.jl is bundled with the package.
-julia_src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "julia_src"))
-jl.seval('using Pkg')
-jl.Pkg.activate(julia_src_path)
-# Ensure dependencies are installed
-if not os.path.exists(os.path.join(julia_src_path, "Manifest.toml")):
-    jl.Pkg.instantiate()
-jl.seval('using MyPySR, Optim, LineSearches')
 
 try:
     from typing import Literal, Union, Callable, Any
@@ -198,7 +241,8 @@ class PySRRegressor:
 
     def fit(self, X, y, weights=None, variable_names=None):
         # defer heavy imports until they are actually needed
-        
+        import numpy as np
+        jl = _get_jl()
 
         if self.random_state is not None:
             jl.Random.seed_b(self.random_state)
@@ -208,226 +252,204 @@ class PySRRegressor:
         for op in self.binary_operators:
             if "(" in op and "=" in op:
                 # Custom function definition - store in Julia and reference by name
-                func_name = op.split("(")[0].strip()
                 jl.seval(f"__pySR_bin_op_{len(bin_ops_code_parts)} = {op}")
-                bin_ops_code_parts.append(f"Main.__pySR_bin_op_{len(bin_ops_code_parts)}")
+                bin_ops_code_parts.append(jl.seval(f"Main.__pySR_bin_op_{len(bin_ops_code_parts)}"))
             else:
                 # Simple operator symbol - map to Julia function
                 op_map = {
-                    "+": "+",
-                    "*": "*",
-                    "/": "/",
-                    "-": "-",
-                    "^": "safe_pow",
-                    ">": "greater",
-                    "<": "less",
-                    ">=": "greater_equal",
-                    "<=": "less_equal",
+                    "+": jl.seval("+"),
+                    "*": jl.seval("*"),
+                    "/": jl.seval("/"),
+                    "-": jl.seval("-"),
+                    "^": jl.safe_pow,
+                    ">": jl.seval(">"),
+                    "<": jl.seval("<"),
+                    ">=": jl.seval(">="),
+                    "<=": jl.seval("<="),
                 }
-                jl_func = op_map.get(op, op)  # fallback to the op itself if not in map
-                bin_ops_code_parts.append(jl_func)
-        bin_ops_code = "[" + ", ".join(bin_ops_code_parts) + "]"
-
+                if op in op_map:
+                    bin_ops_code_parts.append(op_map[op])
+                else:
+                    bin_ops_code_parts.append(jl.seval(op))
+        
         una_ops_code_parts = []
         for op in self.unary_operators:
             if "(" in op and "=" in op:
                 # Custom function definition
                 jl.seval(f"__pySR_una_op_{len(una_ops_code_parts)} = {op}")
-                una_ops_code_parts.append(f"Main.__pySR_una_op_{len(una_ops_code_parts)}")
+                una_ops_code_parts.append(jl.seval(f"Main.__pySR_una_op_{len(una_ops_code_parts)}"))
             else:
                 # Simple operator symbol - map to Julia function
                 op_map = {
-                    "sin": "sin",
-                    "cos": "cos",
-                    "exp": "exp",
-                    "log": "safe_log",
-                    "log10": "safe_log10",
-                    "log2": "safe_log2",
-                    "sqrt": "safe_sqrt",
-                    "abs": "abs",
-                    "tan": "tan",
-                    "tanh": "tanh",
-                    "sinh": "sinh",
-                    "cosh": "cosh",
-                    "asin": "safe_asin",
-                    "acos": "safe_acos",
-                    "atan": "atan",
+                    "sin": jl.sin,
+                    "cos": jl.cos,
+                    "exp": jl.exp,
+                    "log": jl.safe_log,
+                    "log10": jl.safe_log10,
+                    "log2": jl.safe_log2,
+                    "sqrt": jl.safe_sqrt,
+                    "abs": jl.abs,
+                    "tan": jl.tan,
+                    "tanh": jl.tanh,
+                    "sinh": jl.sinh,
+                    "cosh": jl.cosh,
+                    "asin": jl.safe_asin,
+                    "acos": jl.safe_acos,
+                    "atan": jl.atan,
                 }
-                jl_func = op_map.get(op, op)  # fallback to the op itself if not in map
-                una_ops_code_parts.append(jl_func)
-        una_ops_code = "[" + ", ".join(una_ops_code_parts) + "]"
+                if op in op_map:
+                    una_ops_code_parts.append(op_map[op])
+                else:
+                    una_ops_code_parts.append(jl.seval(op))
 
-        mutation_weights = jl.MyPySR.MutationWeights(
-            mutate_constant=self.weight_mutate_constant,
-            mutate_operator=self.weight_mutate_operator,
-            add_node=self.weight_add_node,
-            insert_node=self.weight_insert_node,
-            delete_node=self.weight_delete_node,
-            simplify=self.weight_simplify,
-            randomize=self.weight_randomize,
-            do_nothing=self.weight_do_nothing,
-        )
-
-        # Create Options in Julia by constructing a string to strictly enforce types
-        def to_jl(val):
-            if isinstance(val, bool):
-                return "true" if val else "false"
-            if val is None:
-                return "nothing"
-            if isinstance(val, str):
-                if val.startswith(":") or val in ["nothing", "true", "false"]:
-                    return val
-                # Check if it looks like a code/function definition (contains 'function' or ends with 'end')
-                if "function" in val or val.strip().endswith("end") or "=" in val and "\n" in val:
-                    # Store in Julia and return reference
-                    var_name = f"__pySR_code_{id(val)}"
-                    jl.seval(f"{var_name} = {val}")
-                    return f"Main.{var_name}"
-                return f'"{val}"'
-            return str(val)
-
-        def to_f32(val):
-            if val is None:
-                return "nothing"
-            return f"Float32({val})"
-
-        # Handle constraints
         def format_constraints(constraints):
             if constraints is None:
-                return "nothing"
+                return jl.nothing
+            # MyPySR.Options expects a Vector of Pairs for constraints
             items = []
             for op, val in constraints.items():
                 if isinstance(val, tuple):
-                    items.append(f'"{op}" => ({val[0]}, {val[1]})')
+                    items.append(jl.Pair(op, jl.tuple(val)))
                 else:
-                    items.append(f'"{op}" => {val}')
-            return "[" + ", ".join(items) + "]"
+                    items.append(jl.Pair(op, val))
+            return jl.vect(*items)
 
-        # Handle complexity mapping
         def format_complexity(complexity):
             if complexity is None:
-                return "nothing"
+                return jl.nothing
             if isinstance(complexity, dict):
-                items = [f'"{op}" => {val}' for op, val in complexity.items()]
-                return "[" + ", ".join(items) + "]"
-            return str(complexity)
+                items = [jl.Pair(op, val) for op, val in complexity.items()]
+                return jl.vect(*items)
+            return complexity
 
-        # Handle optimizer options
         def format_optimizer_options(options):
             if options is None:
-                return "nothing"
-            items = []
-            for k, v in options.items():
-                items.append(f"{k} = {to_jl(v)}")
-            return "(; " + ", ".join(items) + ")"
+                return jl.nothing
+            return jl.NamedTuple(options)
 
-        # Handle optimizer algorithm and linesearch
         def format_optimizer_algorithm(algo, linesearch):
             ls_map = {
-                "hagerzhang": "LineSearches.HagerZhang()",
-                "backtracking": "LineSearches.BackTracking()",
-                "morethuente": "LineSearches.MoreThuente()",
-                "strongwolfe": "LineSearches.StrongWolfe()",
+                "hagerzhang": jl.LineSearches.HagerZhang(),
+                "backtracking": jl.LineSearches.BackTracking(),
+                "morethuente": jl.LineSearches.MoreThuente(),
+                "strongwolfe": jl.LineSearches.StrongWolfe(),
             }
-            ls_str = ls_map.get(linesearch, "LineSearches.BackTracking()")
+            ls = ls_map.get(linesearch, jl.LineSearches.BackTracking())
             if algo == "BFGS":
-                return f"Optim.BFGS(; linesearch={ls_str})"
+                return jl.Optim.BFGS(linesearch=ls)
             else:
-                return "Optim.NelderMead()"
+                return jl.Optim.NelderMead()
 
-        # build a string with any extra keyword arguments provided by the user
-        extra_str = ""
-        if self.kwargs:
-            parts = []
-            for k, v in self.kwargs.items():
-                parts.append(f"{k}={to_jl(v)}")
-            extra_str = ",\n            " + ",\n            ".join(parts)
+        def to_jl(val):
+            if val is None:
+                return jl.nothing
+            return val
 
-        options_str = f"""
-        MyPySR.Options(
-            binary_operators={bin_ops_code},
-            unary_operators={una_ops_code},
-            maxsize={int(self.maxsize)},
-            maxdepth={to_jl(self.maxdepth)},
-            populations={int(self.populations)},
-            population_size={int(self.population_size)},
-            ncycles_per_iteration={int(self.ncycles_per_iteration)},
-            alpha={to_f32(self.alpha)},
-            annealing={to_jl(self.annealing)},
-            batching={to_jl(self.batching)},
-            batch_size={int(self.batch_size)},
-            verbosity={to_jl(self.verbosity)},
-            parsimony={to_f32(self.parsimony)},
-            adaptive_parsimony_scaling={float(self.adaptive_parsimony_scaling)},
-            variable_prune_start={int(self.variable_prune_start)},
-            variable_prune_ramp={int(self.variable_prune_ramp)},
-            variable_prune_max={to_f32(self.variable_prune_max)},
-            tournament_selection_n={int(self.tournament_selection_n)},
-            tournament_selection_p={to_f32(self.tournament_selection_p)},
-            crossover_probability={to_f32(self.crossover_probability)},
-            perturbation_factor={to_f32(self.perturbation_factor)},
-            mutation_weights=Main.set_pySR_mutation_weights,
-            constraints={format_constraints(self.constraints)},
-            nested_constraints={to_jl(self.nested_constraints)},
-            elementwise_loss={self.elementwise_loss if self.elementwise_loss else "nothing"},
-            loss_function={self.loss_function if self.loss_function else "nothing"},
-            loss_function_expression={self.loss_function_expression if self.loss_function_expression else "nothing"},
-            loss_scale=:{self.loss_scale},
-            complexity_of_operators={format_complexity(self.complexity_of_operators)},
-            complexity_of_constants={to_jl(self.complexity_of_constants)},
-            complexity_of_variables={to_jl(self.complexity_of_variables)},
-            dimensional_constraint_penalty={to_f32(self.dimensional_constraint_penalty)},
-            dimensionless_constants_only={to_jl(self.dimensionless_constants_only)},
-            use_frequency={to_jl(self.use_frequency)},
-            use_frequency_in_tournament={to_jl(self.use_frequency_in_tournament)},
-            fraction_replaced={to_f32(self.fraction_replaced)},
-            fraction_replaced_hof={to_f32(self.fraction_replaced_hof)},
-            topn={int(self.topn)},
-            should_simplify={to_jl(self.should_simplify)},
-            should_optimize_constants={to_jl(self.should_optimize_constants)},
-            optimizer_algorithm={format_optimizer_algorithm(self.optimizer_algorithm, self.optimizer_linesearch)},
-            optimizer_nrestarts={int(self.optimizer_nrestarts)},
-            optimizer_probability={to_f32(self.optimize_probability)},
-            optimizer_iterations={int(self.optimizer_iterations)},
-            optimizer_f_calls_limit={to_jl(self.optimizer_f_calls_limit)},
-            optimizer_options={format_optimizer_options(self.optimizer_options)},
-            probability_negate_constant={to_f32(self.probability_negate_constant)},
-            migration={to_jl(self.migration)},
-            hof_migration={to_jl(self.hof_migration)},
-            skip_mutation_failures={to_jl(self.skip_mutation_failures)},
-            deterministic={to_jl(self.deterministic)},
-            timeout_in_seconds={to_jl(self.timeout_in_seconds)},
-            max_evals={to_jl(self.max_evals)},
-            progress={to_jl(self.progress)},
-            print_precision={int(self.print_precision)},
-            output_directory={to_jl(self.output_directory)}{extra_str},
+        def to_f32(val):
+            if val is None:
+                return jl.nothing
+            return float(val)
+
+        mutation_weights = jl.MyPySR.MutationWeights(
+            mutate_constant=float(self.weight_mutate_constant),
+            mutate_operator=float(self.weight_mutate_operator),
+            add_node=float(self.weight_add_node),
+            insert_node=float(self.weight_insert_node),
+            delete_node=float(self.weight_delete_node),
+            simplify=float(self.weight_simplify),
+            randomize=float(self.weight_randomize),
+            do_nothing=float(self.weight_do_nothing),
         )
-        """
-        # Store mutation_weights in Julia global first
-        jl.set_pySR_mutation_weights = mutation_weights
-        self.options_ = jl.seval(options_str)
 
-        # Convert X, y to Julia arrays
+        options_kwargs = {
+            "binary_operators": bin_ops_code_parts,
+            "unary_operators": una_ops_code_parts,
+            "maxsize": int(self.maxsize),
+            "maxdepth": to_jl(self.maxdepth),
+            "populations": int(self.populations),
+            "population_size": int(self.population_size),
+            "ncycles_per_iteration": int(self.ncycles_per_iteration),
+            "alpha": to_f32(self.alpha),
+            "annealing": to_jl(self.annealing),
+            "batching": to_jl(self.batching),
+            "batch_size": int(self.batch_size),
+            "verbosity": to_jl(self.verbosity),
+            "parsimony": to_f32(self.parsimony),
+            "adaptive_parsimony_scaling": to_f32(self.adaptive_parsimony_scaling),
+            "variable_prune_start": int(self.variable_prune_start),
+            "variable_prune_ramp": int(self.variable_prune_ramp),
+            "variable_prune_max": to_f32(self.variable_prune_max),
+            "tournament_selection_n": int(self.tournament_selection_n),
+            "tournament_selection_p": to_f32(self.tournament_selection_p),
+            "crossover_probability": to_f32(self.crossover_probability),
+            "perturbation_factor": to_f32(self.perturbation_factor),
+            "mutation_weights": mutation_weights,
+            "constraints": format_constraints(self.constraints),
+            "nested_constraints": to_jl(self.nested_constraints),
+            "elementwise_loss": self.elementwise_loss if self.elementwise_loss else jl.nothing,
+            "loss_function": self.loss_function if self.loss_function else jl.nothing,
+            "loss_function_expression": self.loss_function_expression if self.loss_function_expression else jl.nothing,
+            "loss_scale": jl.Symbol(self.loss_scale),
+            "complexity_of_operators": format_complexity(self.complexity_of_operators),
+            "complexity_of_constants": to_jl(self.complexity_of_constants),
+            "complexity_of_variables": to_jl(self.complexity_of_variables),
+            "dimensional_constraint_penalty": to_f32(self.dimensional_constraint_penalty),
+            "dimensionless_constants_only": to_jl(self.dimensionless_constants_only),
+            "use_frequency": to_jl(self.use_frequency),
+            "use_frequency_in_tournament": to_jl(self.use_frequency_in_tournament),
+            "fraction_replaced": to_f32(self.fraction_replaced),
+            "fraction_replaced_hof": to_f32(self.fraction_replaced_hof),
+            "topn": int(self.topn),
+            "should_simplify": to_jl(self.should_simplify),
+            "should_optimize_constants": to_jl(self.should_optimize_constants),
+            "optimizer_algorithm": format_optimizer_algorithm(self.optimizer_algorithm, self.optimizer_linesearch),
+            "optimizer_nrestarts": int(self.optimizer_nrestarts),
+            "optimizer_probability": to_f32(self.optimize_probability),
+            "optimizer_iterations": int(self.optimizer_iterations),
+            "optimizer_f_calls_limit": to_jl(self.optimizer_f_calls_limit),
+            "optimizer_options": format_optimizer_options(self.optimizer_options),
+            "probability_negate_constant": to_f32(self.probability_negate_constant),
+            "migration": to_jl(self.migration),
+            "hof_migration": to_jl(self.hof_migration),
+            "skip_mutation_failures": to_jl(self.skip_mutation_failures),
+            "deterministic": to_jl(self.deterministic),
+            "timeout_in_seconds": to_jl(self.timeout_in_seconds),
+            "max_evals": to_jl(self.max_evals),
+            "progress": to_jl(self.progress),
+            "print_precision": int(self.print_precision),
+            "output_directory": to_jl(self.output_directory),
+        }
+        
+        # add extra kwargs
+        for k, v in self.kwargs.items():
+            options_kwargs[k] = to_jl(v)
+
+        self.options_ = jl.seval("Main.__make_py_options")(**options_kwargs)
+
         X_jl = np.ascontiguousarray(X).T # Julia expects (n_features, n_samples)
         y_jl = np.ascontiguousarray(y)
+        if weights is not None:
+            weights_jl = np.ascontiguousarray(weights)
+        else:
+            weights_jl = None
 
         # Handle parallelism
         parallelism_jl = self.parallelism
         if parallelism_jl is None:
-            parallelism_jl = ":multithreading"
+            parallelism_jl = jl.Symbol("multithreading")
         elif parallelism_jl == "serial":
-            parallelism_jl = ":serial"
+            parallelism_jl = jl.Symbol("serial")
         elif parallelism_jl == "multithreading":
-            parallelism_jl = ":multithreading"
+            parallelism_jl = jl.Symbol("multithreading")
         elif parallelism_jl == "multiprocessing":
-            parallelism_jl = ":multiprocessing"
+            parallelism_jl = jl.Symbol("multiprocessing")
         
         if isinstance(parallelism_jl, str) and parallelism_jl.startswith(":"):
-            parallelism_jl = jl.seval(parallelism_jl)
+            parallelism_jl = jl.Symbol(parallelism_jl[1:])
 
         # Call equation_search
         self.hall_of_fame_ = jl.MyPySR.equation_search(
-            X_jl, y_jl,
+            X_jl, y_jl, weights=weights_jl,
             niterations=self.niterations,
             options=self.options_,
             parallelism=parallelism_jl,
@@ -442,6 +464,7 @@ class PySRRegressor:
         # defer heavy imports until they are actually needed
         import numpy as np
         import pandas as pd
+        jl = _get_jl()
         dominating = jl.MyPySR.calculate_pareto_frontier(self.hall_of_fame_)
         
         results = []
@@ -484,16 +507,51 @@ class PySRRegressor:
         else:
             self.best_idx_ = len(self.equations_) - 1
 
-    def predict(self, X):
+    def predict(self, X, index=None):
         if self.equations_ is None:
             raise ValueError("Regressor has not been fitted yet.")
         
-        best_member = self.equations_.loc[self.best_idx_]["member"]
+        if index is None:
+            index = self.best_idx_
+            
+        best_member = self.equations_.loc[index]["member"]
         
+        import numpy as np
+        jl = _get_jl()
         X_jl = np.ascontiguousarray(X).T
         output, did_succeed = jl.MyPySR.eval_tree_array(best_member.tree, X_jl, self.options_)
         
         return np.array(output)
+
+    def sympy(self, index=None):
+        if self.equations_ is None:
+            raise ValueError("Regressor has not been fitted yet.")
+
+        if index is None:
+            index = self.best_idx_
+        
+        equation_str = self.equations_.loc[index]["equation"]
+        import sympy as sp
+        # Try to parse the equation string into a sympy expression
+        # MyPySR string format might need some cleanup for sympy
+        # e.g., ^ to ** and x2 to x1 if it's the second variable but sympy expects x0, x1...
+        # Actually MyPySR uses x1, x2, x3... (1-based from Julia)
+        # Sympy/DeepPySR expects x0, x1, x2... (0-based)
+        equation_str = equation_str.replace('^', '**')
+        expr = sp.sympify(equation_str)
+        
+        # Replace x1 -> x0, x2 -> x1, etc.
+        # Find all symbols starting with x followed by digits
+        import re
+        symbols = [s for s in expr.free_symbols if re.match(r'x\d+', str(s))]
+        mapping = {}
+        for s in symbols:
+            match = re.match(r'x(\d+)', str(s))
+            if match:
+                idx = int(match.group(1))
+                mapping[s] = sp.Symbol(f'x{idx-1}')
+        
+        return expr.xreplace(mapping)
 
     def get_best_equation(self):
         if self.equations_ is None:
