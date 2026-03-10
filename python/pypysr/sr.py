@@ -448,12 +448,18 @@ class PySRRegressor:
             parallelism_jl = jl.Symbol(parallelism_jl[1:])
 
         # Call equation_search
+        jl_v_names = variable_names
+        if variable_names is not None:
+            # Explicitly convert to Julia Vector{String} to avoid PyList{Any} TypeErrors
+            # in MyPySR.equation_search
+            jl_v_names = jl.Vector[jl.String]([str(n) for n in variable_names])
+        
         self.hall_of_fame_ = jl.MyPySR.equation_search(
             X_jl, y_jl, weights=weights_jl,
             niterations=self.niterations,
             options=self.options_,
             parallelism=parallelism_jl,
-            variable_names=variable_names,
+            variable_names=jl_v_names,
         )
 
         self._process_results()
@@ -543,13 +549,18 @@ class PySRRegressor:
         # Replace x1 -> x0, x2 -> x1, etc.
         # Find all symbols starting with x followed by digits
         import re
-        symbols = [s for s in expr.free_symbols if re.match(r'x\d+', str(s))]
+        symbols = [s for s in expr.free_symbols if re.match(r'^x\d+$', str(s))]
         mapping = {}
         for s in symbols:
-            match = re.match(r'x(\d+)', str(s))
+            match = re.match(r'^x(\d+)$', str(s))
             if match:
                 idx = int(match.group(1))
-                mapping[s] = sp.Symbol(f'x{idx-1}')
+                if idx > 0:
+                    mapping[s] = sp.Symbol(f'x{idx-1}')
+                else:
+                    # If x0 is already there, it might be from a custom variable name 
+                    # or standard PySR. We keep it as is.
+                    mapping[s] = s
         
         return expr.xreplace(mapping)
 
