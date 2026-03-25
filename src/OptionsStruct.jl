@@ -219,6 +219,8 @@ struct Options{
     use_frequency::Bool
     use_frequency_in_tournament::Bool
     adaptive_parsimony_scaling::Float64
+    adaptive_parsimony_scaling_threshold::Float32
+    adaptive_parsimony_scaling_target::Float64
     population_size::Int
     ncycles_per_iteration::Int
     fraction_replaced::Float32
@@ -336,6 +338,14 @@ function check_warm_start_compatibility(old_options::Options, new_options::Optio
     ]
     isempty(changed) || throw(WarmStartIncompatibleError(changed))
     return nothing
+end
+
+function update_adaptive_parsimony_scaling(options::O, new_scaling) where {O<:Options}
+    fields = Any[
+        k == :adaptive_parsimony_scaling ? Float64(new_scaling) : getfield(options, k) for
+        k in fieldnames(Options)
+    ]
+    return O(fields...)
 end
 
 end

@@ -532,6 +532,8 @@ $(OPTION_DESCRIPTIONS)
     ###           use_frequency
     ###           use_frequency_in_tournament
     @nospecialize(adaptive_parsimony_scaling::Union{Real,Nothing} = nothing),
+    @nospecialize(adaptive_parsimony_scaling_threshold::Union{Real,Nothing} = nothing),
+    @nospecialize(adaptive_parsimony_scaling_target::Union{Real,Nothing} = nothing),
     ###           should_simplify
     ## 5. Mutations:
     @nospecialize(
@@ -791,7 +793,16 @@ $(OPTION_DESCRIPTIONS)
     ncycles_per_iteration = something(ncycles_per_iteration, _default_options.ncycles_per_iteration)
     parsimony = something(parsimony, _default_options.parsimony)
     warmup_maxsize_by = something(warmup_maxsize_by, _default_options.warmup_maxsize_by)
-    adaptive_parsimony_scaling = something(adaptive_parsimony_scaling, _default_options.adaptive_parsimony_scaling)
+    # The parsimony target should be the value used if adaptive_parsimony_scaling_threshold is reached.
+    adaptive_parsimony_scaling_threshold = something(adaptive_parsimony_scaling_threshold, _default_options.adaptive_parsimony_scaling_threshold)
+    adaptive_parsimony_scaling_target = something(adaptive_parsimony_scaling_target, something(adaptive_parsimony_scaling, _default_options.adaptive_parsimony_scaling))
+    
+    # If dynamic parsimony is enabled, start with 0.0 unless user explicitly set scaling.
+    adaptive_parsimony_scaling = something(
+        adaptive_parsimony_scaling, 
+        adaptive_parsimony_scaling_threshold < 1.0f0 ? 0.0 : _default_options.adaptive_parsimony_scaling
+    )
+    
     mutation_weights = something(mutation_weights, _default_options.mutation_weights)
     crossover_probability = something(crossover_probability, _default_options.crossover_probability)
     annealing = something(annealing, _default_options.annealing)
@@ -1074,6 +1085,8 @@ $(OPTION_DESCRIPTIONS)
         use_frequency,
         use_frequency_in_tournament,
         adaptive_parsimony_scaling,
+        adaptive_parsimony_scaling_threshold,
+        adaptive_parsimony_scaling_target,
         population_size,
         ncycles_per_iteration,
         fraction_replaced,
@@ -1134,6 +1147,7 @@ function default_options(@nospecialize(version::Union{VersionNumber,Nothing} = n
             parsimony=0.0032,
             warmup_maxsize_by=0.0,
             adaptive_parsimony_scaling=20.0,
+            adaptive_parsimony_scaling_threshold=Inf32,
             # Mutations
             mutation_weights=MutationWeights(;
                 mutate_constant=0.048,
@@ -1183,6 +1197,7 @@ function default_options(@nospecialize(version::Union{VersionNumber,Nothing} = n
         parsimony=0.0,
         warmup_maxsize_by=0.0,
         adaptive_parsimony_scaling=1040.0,
+        adaptive_parsimony_scaling_threshold=Inf32,
         # Mutations
         mutation_weights=MutationWeights(;
             mutate_constant=0.0346,

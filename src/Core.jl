@@ -32,7 +32,8 @@ using .OptionsStructModule:
     specialized_options,
     operator_specialization,
     WarmStartIncompatibleError,
-    check_warm_start_compatibility
+    check_warm_start_compatibility,
+    update_adaptive_parsimony_scaling
 using .OperatorsModule:
     get_safe_op,
     plus,
