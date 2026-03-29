@@ -246,7 +246,6 @@ using .CoreModule:
     Options,
     ComplexityMapping,
     WarmStartIncompatibleError,
-    update_adaptive_parsimony_scaling,
     AbstractMutationWeights,
     MutationWeights,
     AbstractExpressionSpec,
@@ -968,24 +967,6 @@ function _main_search_loop!(
 
             # Dominating pareto curve - must be better than all simpler equations
             dominating = calculate_pareto_frontier(state.halls_of_fame[j])
-
-            # Dynamic parsimony scaling:
-            if options.adaptive_parsimony_scaling_threshold <= 1.0f0 &&
-               options.adaptive_parsimony_scaling < options.adaptive_parsimony_scaling_target
-                if !isempty(dominating)
-                    best_loss = dominating[end].loss
-                    baseline_loss = dataset.baseline_loss
-                    current_r2 = 1.0f0 - Float32(best_loss / (baseline_loss + 1e-10))
-                    if current_r2 >= options.adaptive_parsimony_scaling_threshold
-                        options = update_adaptive_parsimony_scaling(
-                            options, options.adaptive_parsimony_scaling_target
-                        )
-                        if ropt.verbosity > 0
-                            @info "R2 threshold reached ($current_r2 >= $(options.adaptive_parsimony_scaling_threshold)). Increasing adaptive_parsimony_scaling to $(options.adaptive_parsimony_scaling)."
-                        end
-                    end
-                end
-            end
 
             if options.save_to_file
                 save_to_file(dominating, nout, j, dataset, options, ropt)

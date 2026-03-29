@@ -35,7 +35,6 @@ def _initialize_julia():
 
         # Float32 conversions for specific fields
         f32_fields = (:alpha, :parsimony, :adaptive_parsimony_scaling, 
-                      :adaptive_parsimony_scaling_threshold,
                       :variable_prune_max, :tournament_selection_p, 
                       :crossover_probability, :perturbation_factor,
                       :dimensional_constraint_penalty, :fraction_replaced,
@@ -137,8 +136,6 @@ class PySRRegressor:
         "use_frequency": True,
         "use_frequency_in_tournament": True,
         "adaptive_parsimony_scaling": 1040.0,
-        "adaptive_parsimony_scaling_threshold": None,
-        "adaptive_parsimony_scaling_target": None,
         "alpha": 3.17,
         "annealing": False,
         "early_stop_condition": None,
@@ -379,8 +376,6 @@ class PySRRegressor:
             "verbosity": to_jl(self.verbosity),
             "parsimony": to_f32(self.parsimony),
             "adaptive_parsimony_scaling": to_f32(self.adaptive_parsimony_scaling),
-            "adaptive_parsimony_scaling_threshold": to_f32(self.adaptive_parsimony_scaling_threshold),
-            "adaptive_parsimony_scaling_target": to_jl(self.adaptive_parsimony_scaling_target),
             "variable_prune_start": int(self.variable_prune_start),
             "variable_prune_ramp": int(self.variable_prune_ramp),
             "variable_prune_max": to_f32(self.variable_prune_max),
