@@ -259,6 +259,11 @@ struct Options{
     deterministic::Bool
     define_helper_functions::Bool
     use_recorder::Bool
+    use_mdl::Bool
+    use_nsga2::Bool
+    use_lexicase::Bool
+    use_hotspot_protection::Bool
+    optimizer_restart_strategy::Symbol
 end
 
 function Base.print(io::IO, @nospecialize(options::Options))

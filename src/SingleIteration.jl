@@ -7,7 +7,7 @@ using ..CoreModule: AbstractOptions, Dataset, RecordType, create_expression, bat
 using ..ComplexityModule: compute_complexity
 using ..PopMemberModule: generate_reference
 using ..PopulationModule: Population, finalize_costs
-using ..HallOfFameModule: HallOfFame
+using ..HallOfFameModule: HallOfFame, update_stable_subtrees!
 using ..AdaptiveParsimonyModule: RunningSearchStatistics
 using ..RegularizedEvolutionModule: reg_evol_cycle
 using ..LossFunctionsModule: eval_cost
@@ -62,6 +62,7 @@ function s_r_cycle(
                 best_examples_seen.members[size] = copy(member)
             end
         end
+        update_stable_subtrees!(best_examples_seen, running_search_statistics, options)
     end
 
     return (pop, best_examples_seen, num_evals)
