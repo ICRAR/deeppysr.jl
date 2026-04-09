@@ -600,7 +600,6 @@ Base.@kwdef struct SearchState{T,L,N<:AbstractExpression{T},WorkerOutputType,Cha
     stdin_reader::StdinReader
     record::Base.RefValue{RecordType}
     seed_members::Vector{Vector{PopMember{T,L,N}}}
-    recorded_losses::Vector{Vector{L}}
 end
 
 function save_to_file(

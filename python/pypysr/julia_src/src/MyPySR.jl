@@ -492,7 +492,6 @@ function equation_search(
     extra::NamedTuple=NamedTuple(),
     guesses::Union{AbstractVector,AbstractVector{<:AbstractVector},Nothing}=nothing,
     v_dim_out::Val{DIM_OUT}=Val(nothing),
-    record_loss::Union{Bool,Nothing}=nothing,
     # Deprecated:
     multithreaded=nothing,
 ) where {T<:DATA_TYPE,L,DIM_OUT}
@@ -541,7 +540,6 @@ function equation_search(
         progress=progress,
         guesses=guesses,
         v_dim_out=Val(DIM_OUT),
-        record_loss=record_loss,
     )
 end
 
@@ -561,7 +559,6 @@ function equation_search(
     saved_state=nothing,
     guesses::Union{AbstractVector,AbstractVector{<:AbstractVector},Nothing}=nothing,
     runtime_options::Union{AbstractRuntimeOptions,Nothing}=nothing,
-    record_loss::Union{Bool,Nothing}=nothing,
     runtime_options_kws...,
 ) where {T<:DATA_TYPE,L<:LOSS_TYPE,D<:Dataset{T,L}}
     _runtime_options = @something(
@@ -576,9 +573,7 @@ function equation_search(
     )
 
     # Underscores here mean that we have mutated the variable
-    return _equation_search(
-        datasets, _runtime_options, options, saved_state, guesses, record_loss
-    )
+    return _equation_search(datasets, _runtime_options, options, saved_state, guesses)
 end
 
 @noinline function _equation_search(
@@ -587,20 +582,15 @@ end
     options::AbstractOptions,
     saved_state,
     guesses,
-    record_loss_override::Union{Bool,Nothing}=nothing,
 ) where {D<:Dataset}
     _validate_options(datasets, ropt, options)
     state = _create_workers(datasets, ropt, options)
     _initialize_search!(state, datasets, ropt, options, saved_state, guesses)
-
-    # Use the override if provided, otherwise use the value from options
-    record_loss = record_loss_override !== nothing ? record_loss_override : options.record_loss
-
     _warmup_search!(state, datasets, ropt, options)
-    _main_search_loop!(state, datasets, ropt, options, record_loss)
+    _main_search_loop!(state, datasets, ropt, options)
     _tear_down!(state, ropt, options)
     _info_dump(state, datasets, ropt, options)
-    return _format_output(state, datasets, ropt, options, record_loss)
+    return _format_output(state, datasets, ropt, options)
 end
 
 function _validate_options(
@@ -695,8 +685,6 @@ end
     # Real numbers indicate use of batching.
     num_evals = [[0.0 for i in 1:(options.populations)] for j in 1:nout]
 
-    recorded_losses = [L[] for j in 1:nout]
-
     halls_of_fame = Vector{HallOfFameType}(undef, nout)
 
     total_cycles = ropt.niterations * options.populations
@@ -726,7 +714,6 @@ end
         stdin_reader=stdin_reader,
         record=Ref(record),
         seed_members=seed_members,
-        recorded_losses=recorded_losses,
     )
 end
 function _initialize_search!(
@@ -887,7 +874,6 @@ function _main_search_loop!(
     datasets,
     ropt::AbstractRuntimeOptions,
     options::AbstractOptions,
-    record_loss::Bool=options.record_loss,
 ) where {T,L,N}
     ropt.verbosity > 0 && @info "Started!"
     nout = length(datasets)
@@ -981,11 +967,6 @@ function _main_search_loop!(
 
             # Dominating pareto curve - must be better than all simpler equations
             dominating = calculate_pareto_frontier(state.halls_of_fame[j])
-
-            if record_loss
-                best_loss = isempty(dominating) ? L(Inf) : minimum(m -> m.loss, dominating)
-                push!(state.recorded_losses[j], best_loss)
-            end
 
             if options.save_to_file
                 save_to_file(dominating, nout, j, dataset, options, ropt)
@@ -1160,26 +1141,12 @@ function _format_output(
     datasets,
     ropt::AbstractRuntimeOptions,
     options::AbstractOptions,
-    record_loss::Bool=options.record_loss,
 )
     nout = length(datasets)
     out_hof = if ropt.dim_out == 1
         embed_metadata(only(state.halls_of_fame), options, only(datasets))
     else
         map(Fix{2}(embed_metadata, options), state.halls_of_fame, datasets)
-    end
-    if record_loss
-        losses = if ropt.dim_out == 1
-            convert(Vector{L}, only(state.recorded_losses))
-        else
-            convert(Vector{Vector{L}}, state.recorded_losses)
-        end
-        if ropt.return_state
-            pops, hof = (map(Fix{2}(embed_metadata, options), state.last_pops, datasets), out_hof)
-            return (pops, hof, losses)
-        else
-            return (out_hof, losses)
-        end
     end
     if ropt.return_state
         return (map(Fix{2}(embed_metadata, options), state.last_pops, datasets), out_hof)

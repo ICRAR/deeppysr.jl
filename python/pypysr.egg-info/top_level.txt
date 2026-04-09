@@ -1,3 +1,1 @@
 pypysr
-pypysrdev1
-tests

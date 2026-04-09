@@ -2,7 +2,7 @@ Metadata-Version: 2.4
 Name: pypysr
 Version: 0.1.0
 Summary: Python wrapper for MyPySR.jl
-Author-email: Junie <junie@jetbrains.com>
+Author-email: Fuling <chenfuling725@gmail.com>
 License: MIT
 Requires-Python: >=3.8
 Description-Content-Type: text/markdown

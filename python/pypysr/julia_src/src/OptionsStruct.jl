@@ -259,7 +259,6 @@ struct Options{
     deterministic::Bool
     define_helper_functions::Bool
     use_recorder::Bool
-    record_loss::Bool
 end
 
 function Base.print(io::IO, @nospecialize(options::Options))

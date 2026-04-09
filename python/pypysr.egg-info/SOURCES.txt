@@ -57,4 +57,3 @@ python/pypysr/julia_src/src/deprecates.jl
 python/pypysr/julia_src/src/precompile.jl
 python/pypysr/julia_src/src/scripts/apply_deprecates.py
 python/pypysr/julia_src/src/scripts/fromfile_to_modules.sh
-python/tests/test_wrapper.py

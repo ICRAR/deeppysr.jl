@@ -207,7 +207,6 @@ class PySRRegressor:
         "variable_prune_max": 0.6,
         "denoise": False,
         "select_k_features": None,
-        "record_loss": False,
     }
 
     def __init__(self, *args, **kwargs):
@@ -239,7 +238,6 @@ class PySRRegressor:
         self.equations_ = None
         self.options_ = None
         self.best_idx_ = None
-        self.multi_target_ = False
 
     def fit(self, X, y, weights=None, variable_names=None):
         # defer heavy imports until they are actually needed
@@ -420,28 +418,16 @@ class PySRRegressor:
             "progress": to_jl(self.progress),
             "print_precision": int(self.print_precision),
             "output_directory": to_jl(self.output_directory),
-            "record_loss": bool(self.record_loss),
         }
         
         # add extra kwargs
         for k, v in self.kwargs.items():
             options_kwargs[k] = to_jl(v)
 
-        # Multi-target search does not support progress bar in MyPySR.jl
-        progress_jl = self.progress
-        if self.multi_target_:
-            progress_jl = False
-
-        # We need to ensure progress is only set once to avoid Julia errors.
-        # Julia's equation_search prefers it as a keyword argument rather than in Options.
-        options_kwargs_fit = options_kwargs.copy()
-        if "progress" in options_kwargs_fit:
-            del options_kwargs_fit["progress"]
-
-        self.options_ = jl.seval("Main.__make_py_options")(**options_kwargs_fit)
+        self.options_ = jl.seval("Main.__make_py_options")(**options_kwargs)
 
         X_jl = np.ascontiguousarray(X).T # Julia expects (n_features, n_samples)
-
+        
         y_np = np.ascontiguousarray(y)
         if len(y_np.shape) == 1:
             y_jl = y_np
@@ -487,22 +473,7 @@ class PySRRegressor:
             options=self.options_,
             parallelism=parallelism_jl,
             variable_names=jl_v_names,
-            progress=False if self.multi_target_ else progress_jl,
-            record_loss=bool(self.record_loss),
         )
-
-        if self.record_loss:
-            if self.warm_start: # if warm_start is true, it returns (pops, hof, losses)
-                 self.pops_, self.hall_of_fame_, recorded_losses_jl = self.hall_of_fame_
-            else:
-                 self.hall_of_fame_, recorded_losses_jl = self.hall_of_fame_
-
-            if self.multi_target_:
-                self.recorded_losses_ = [list(losses) for losses in recorded_losses_jl]
-            else:
-                self.recorded_losses_ = list(recorded_losses_jl)
-        elif self.warm_start:
-            self.pops_, self.hall_of_fame_ = self.hall_of_fame_
 
         self._process_results()
         return self
@@ -514,125 +485,108 @@ class PySRRegressor:
         import pandas as pd
         jl = _get_jl()
 
+        def extract_df(hof):
+            dominating = jl.MyPySR.calculate_pareto_frontier(hof)
+            results = []
+            for member in dominating:
+                complexity = jl.MyPySR.compute_complexity(member, self.options_)
+                loss = member.loss
+                score = 0.0 # Placeholder for score
+                equation = jl.MyPySR.string_tree(member.tree, self.options_)
+                results.append({
+                    "complexity": complexity,
+                    "loss": loss,
+                    "score": score,
+                    "equation": equation,
+                    "member": member # Keep reference to Julia object
+                })
+            
+            df = pd.DataFrame(results)
+            # Calculate score (e.g., -d(log loss)/d(complexity))
+            if len(df) > 1:
+                for i in range(1, len(df)):
+                    delta_c = df.loc[i, "complexity"] - df.loc[i-1, "complexity"]
+                    if delta_c > 0:
+                        loss_i = df.loc[i, "loss"]
+                        loss_prev = df.loc[i-1, "loss"]
+                        # Avoid log(0)
+                        eps = 1e-10
+                        score = -(np.log(loss_i + eps) - np.log(loss_prev + eps)) / delta_c
+                        df.loc[i, "score"] = score
+            return df
+
+        def get_best_idx(df):
+            if len(df) == 0:
+                return None
+            if self.model_selection == "best":
+                return df["score"].idxmax()
+            elif self.model_selection == "accuracy":
+                return df["loss"].idxmin()
+            elif self.model_selection == "score":
+                return df["score"].idxmax()
+            else:
+                return len(df) - 1
+
         if self.multi_target_:
-            # hall_of_fame_ is a Vector of HallOfFame objects
-            self.equations_ = []
-            self.best_idx_ = []
+            self.equations_ = {}
+            self.best_idx_ = {}
             for j in range(len(self.hall_of_fame_)):
-                hof_j = self.hall_of_fame_[j]
-                df_j = self._extract_equations(hof_j, jl)
-                self.equations_.append(df_j)
-                self.best_idx_.append(self._calculate_best_index(df_j))
+                df_j = extract_df(self.hall_of_fame_[j])
+                self.equations_[j] = df_j
+                self.best_idx_[j] = get_best_idx(df_j)
         else:
-            # hall_of_fame_ is a single HallOfFame object
-            self.equations_ = self._extract_equations(self.hall_of_fame_, jl)
-            self.best_idx_ = self._calculate_best_index(self.equations_)
+            self.equations_ = extract_df(self.hall_of_fame_)
+            self.best_idx_ = get_best_idx(self.equations_)
 
-    def _extract_equations(self, hof, jl):
-        import numpy as np
-        import pandas as pd
-        dominating = jl.MyPySR.calculate_pareto_frontier(hof)
-        
-        results = []
-        for member in dominating:
-            complexity = jl.MyPySR.compute_complexity(member, self.options_)
-            loss = member.loss
-            score = 0.0 # Placeholder for score
-            equation = jl.MyPySR.string_tree(member.tree, self.options_)
-            results.append({
-                "complexity": complexity,
-                "loss": loss,
-                "score": score,
-                "equation": equation,
-                "member": member # Keep reference to Julia object
-            })
-        
-        df = pd.DataFrame(results)
-
-        # Calculate score (e.g., -d(log loss)/d(complexity))
-        if len(df) > 1:
-            for i in range(1, len(df)):
-                delta_c = df.loc[i, "complexity"] - df.loc[i-1, "complexity"]
-                if delta_c > 0:
-                    loss_i = df.loc[i, "loss"]
-                    loss_prev = df.loc[i-1, "loss"]
-                    # Avoid log(0)
-                    eps = 1e-10
-                    score = -(np.log(loss_i + eps) - np.log(loss_prev + eps)) / delta_c
-                    df.loc[i, "score"] = score
-        return df
-
-    def _calculate_best_index(self, df):
-        # Determine best index based on model_selection
-        if self.model_selection == "best":
-            # Typically "best" is highest score, but we should have a default
-            return df["score"].idxmax()
-        elif self.model_selection == "accuracy":
-            # Lowest loss
-            return df["loss"].idxmin()
-        elif self.model_selection == "score":
-            return df["score"].idxmax()
-        else:
-            return len(df) - 1
-
-    def predict(self, X, index=None):
+    def predict(self, X, index=None, target=None):
         if self.equations_ is None:
             raise ValueError("Regressor has not been fitted yet.")
+        
+        if self.multi_target_:
+            if target is None:
+                # Predict for all targets if target is not specified
+                preds = []
+                for j in range(len(self.hall_of_fame_)):
+                    preds.append(self.predict(X, index=index, target=j))
+                return np.stack(preds, axis=1)
+            
+            df = self.equations_[target]
+            if index is None:
+                index = self.best_idx_[target]
+        else:
+            df = self.equations_
+            if index is None:
+                index = self.best_idx_
+            
+        best_member = df.loc[index]["member"]
         
         import numpy as np
         jl = _get_jl()
         X_jl = np.ascontiguousarray(X).T
-
-        if self.multi_target_:
-            if index is None:
-                index = self.best_idx_
-            
-            if not isinstance(index, (list, tuple, np.ndarray)):
-                # If only one index provided for multi-target, assume it's for all targets
-                index = [index] * len(self.equations_)
-
-            outputs = []
-            for j, idx in enumerate(index):
-                best_member = self.equations_[j].loc[idx]["member"]
-                output, did_succeed = jl.MyPySR.eval_tree_array(best_member.tree, X_jl, self.options_)
-                outputs.append(np.array(output))
-            return np.stack(outputs, axis=1)
-        else:
-            if index is None:
-                index = self.best_idx_
-
-            best_member = self.equations_.loc[index]["member"]
-            output, did_succeed = jl.MyPySR.eval_tree_array(best_member.tree, X_jl, self.options_)
-            return np.array(output)
+        output, did_succeed = jl.MyPySR.eval_tree_array(best_member.tree, X_jl, self.options_)
+        
+        return np.array(output)
 
     def sympy(self, index=None):
         if self.equations_ is None:
             raise ValueError("Regressor has not been fitted yet.")
 
-        import numpy as np
-        if self.multi_target_:
-            if index is None:
-                index = self.best_idx_
-
-            if not isinstance(index, (list, tuple, np.ndarray)):
-                index = [index] * len(self.equations_)
-
-            return [self._extract_sympy(self.equations_[j], idx) for j, idx in enumerate(index)]
-        else:
-            if index is None:
-                index = self.best_idx_
-            return self._extract_sympy(self.equations_, index)
-
-    def _extract_sympy(self, df, index):
-        equation_str = df.loc[index]["equation"]
+        if index is None:
+            index = self.best_idx_
+        
+        equation_str = self.equations_.loc[index]["equation"]
         import sympy as sp
-        import re
-
-        # Cleanup for sympy
+        # Try to parse the equation string into a sympy expression
+        # MyPySR string format might need some cleanup for sympy
+        # e.g., ^ to ** and x2 to x1 if it's the second variable but sympy expects x0, x1...
+        # Actually MyPySR uses x1, x2, x3... (1-based from Julia)
+        # Sympy/DeepPySR expects x0, x1, x2... (0-based)
         equation_str = equation_str.replace('^', '**')
         expr = sp.sympify(equation_str)
         
         # Replace x1 -> x0, x2 -> x1, etc.
+        # Find all symbols starting with x followed by digits
+        import re
         symbols = [s for s in expr.free_symbols if re.match(r'^x\d+$', str(s))]
         mapping = {}
         for s in symbols:
@@ -642,6 +596,8 @@ class PySRRegressor:
                 if idx > 0:
                     mapping[s] = sp.Symbol(f'x{idx-1}')
                 else:
+                    # If x0 is already there, it might be from a custom variable name 
+                    # or standard PySR. We keep it as is.
                     mapping[s] = s
         
         return expr.xreplace(mapping)
@@ -649,6 +605,4 @@ class PySRRegressor:
     def get_best_equation(self):
         if self.equations_ is None:
             return None
-        if self.multi_target_:
-            return [df.loc[idx]["equation"] for df, idx in zip(self.equations_, self.best_idx_)]
         return self.equations_.loc[self.best_idx_]["equation"]

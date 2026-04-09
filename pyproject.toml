@@ -3,11 +3,11 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pypysrdev1"
+name = "pypysr"
 version = "0.1.0"
-description = "Python wrapper for MyPySR.jl development branch (dev1)"
+description = "Python wrapper for MyPySR.jl"
 readme = "README.md"
-authors = [{name = "Junie", email = "junie@jetbrains.com"}]
+authors = [{name = "Fuling", email = "chenfuling725@gmail.com"}]
 license = {text = "MIT"}
 dependencies = [
     "juliacall",
@@ -21,7 +21,7 @@ package-dir = {"" = "python"}
 
 [tool.setuptools.packages.find]
 where = ["python"]
-include = ["pypysrdev1*"]
+include = ["pypysr*"]
 
 [tool.setuptools.package-data]
-pypysrdev1 = ["julia_src/**/*", "julia_src/Project.toml"]
+pypysr = ["julia_src/**/*", "julia_src/Project.toml"]
