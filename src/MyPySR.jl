@@ -685,6 +685,8 @@ end
     # Real numbers indicate use of batching.
     num_evals = [[0.0 for i in 1:(options.populations)] for j in 1:nout]
 
+    recorded_losses = [L[] for j in 1:nout]
+
     halls_of_fame = Vector{HallOfFameType}(undef, nout)
 
     total_cycles = ropt.niterations * options.populations
@@ -714,6 +716,7 @@ end
         stdin_reader=stdin_reader,
         record=Ref(record),
         seed_members=seed_members,
+        recorded_losses=recorded_losses,
     )
 end
 function _initialize_search!(
@@ -968,6 +971,11 @@ function _main_search_loop!(
             # Dominating pareto curve - must be better than all simpler equations
             dominating = calculate_pareto_frontier(state.halls_of_fame[j])
 
+            if options.record_loss
+                best_loss = isempty(dominating) ? L(Inf) : minimum(m -> m.loss, dominating)
+                push!(state.recorded_losses[j], best_loss)
+            end
+
             if options.save_to_file
                 save_to_file(dominating, nout, j, dataset, options, ropt)
             end
@@ -1147,6 +1155,19 @@ function _format_output(
         embed_metadata(only(state.halls_of_fame), options, only(datasets))
     else
         map(Fix{2}(embed_metadata, options), state.halls_of_fame, datasets)
+    end
+    if options.record_loss
+        losses = if ropt.dim_out == 1
+            convert(Vector{L}, only(state.recorded_losses))
+        else
+            convert(Vector{Vector{L}}, state.recorded_losses)
+        end
+        if ropt.return_state
+            pops, hof = (map(Fix{2}(embed_metadata, options), state.last_pops, datasets), out_hof)
+            return (pops, hof, losses)
+        else
+            return (out_hof, losses)
+        end
     end
     if ropt.return_state
         return (map(Fix{2}(embed_metadata, options), state.last_pops, datasets), out_hof)

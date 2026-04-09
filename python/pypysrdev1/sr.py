@@ -427,9 +427,22 @@ class PySRRegressor:
         self.options_ = jl.seval("Main.__make_py_options")(**options_kwargs)
 
         X_jl = np.ascontiguousarray(X).T # Julia expects (n_features, n_samples)
-        y_jl = np.ascontiguousarray(y)
+        
+        y_np = np.ascontiguousarray(y)
+        if len(y_np.shape) == 1:
+            y_jl = y_np
+            self.multi_target_ = False
+        else:
+            # y is (n_samples, n_targets) in Python, but Julia expects (n_targets, n_samples)
+            y_jl = y_np.T
+            self.multi_target_ = True
+
         if weights is not None:
-            weights_jl = np.ascontiguousarray(weights)
+            weights_np = np.ascontiguousarray(weights)
+            if self.multi_target_:
+                weights_jl = weights_np.T
+            else:
+                weights_jl = weights_np
         else:
             weights_jl = None
 
@@ -471,56 +484,81 @@ class PySRRegressor:
         import numpy as np
         import pandas as pd
         jl = _get_jl()
-        dominating = jl.MyPySR.calculate_pareto_frontier(self.hall_of_fame_)
-        
-        results = []
-        for member in dominating:
-            complexity = jl.MyPySR.compute_complexity(member, self.options_)
-            loss = member.loss
-            score = 0.0 # Placeholder for score
-            equation = jl.MyPySR.string_tree(member.tree, self.options_)
-            results.append({
-                "complexity": complexity,
-                "loss": loss,
-                "score": score,
-                "equation": equation,
-                "member": member # Keep reference to Julia object
-            })
-        
-        self.equations_ = pd.DataFrame(results)
 
-        # Calculate score (e.g., -d(log loss)/d(complexity))
-        if len(self.equations_) > 1:
-            for i in range(1, len(self.equations_)):
-                delta_c = self.equations_.loc[i, "complexity"] - self.equations_.loc[i-1, "complexity"]
-                if delta_c > 0:
-                    loss_i = self.equations_.loc[i, "loss"]
-                    loss_prev = self.equations_.loc[i-1, "loss"]
-                    # Avoid log(0)
-                    eps = 1e-10
-                    score = -(np.log(loss_i + eps) - np.log(loss_prev + eps)) / delta_c
-                    self.equations_.loc[i, "score"] = score
+        def extract_df(hof):
+            dominating = jl.MyPySR.calculate_pareto_frontier(hof)
+            results = []
+            for member in dominating:
+                complexity = jl.MyPySR.compute_complexity(member, self.options_)
+                loss = member.loss
+                score = 0.0 # Placeholder for score
+                equation = jl.MyPySR.string_tree(member.tree, self.options_)
+                results.append({
+                    "complexity": complexity,
+                    "loss": loss,
+                    "score": score,
+                    "equation": equation,
+                    "member": member # Keep reference to Julia object
+                })
+            
+            df = pd.DataFrame(results)
+            # Calculate score (e.g., -d(log loss)/d(complexity))
+            if len(df) > 1:
+                for i in range(1, len(df)):
+                    delta_c = df.loc[i, "complexity"] - df.loc[i-1, "complexity"]
+                    if delta_c > 0:
+                        loss_i = df.loc[i, "loss"]
+                        loss_prev = df.loc[i-1, "loss"]
+                        # Avoid log(0)
+                        eps = 1e-10
+                        score = -(np.log(loss_i + eps) - np.log(loss_prev + eps)) / delta_c
+                        df.loc[i, "score"] = score
+            return df
 
-        # Determine best index based on model_selection
-        if self.model_selection == "best":
-            # Typically "best" is highest score, but we should have a default
-            self.best_idx_ = self.equations_["score"].idxmax()
-        elif self.model_selection == "accuracy":
-            # Lowest loss
-            self.best_idx_ = self.equations_["loss"].idxmin()
-        elif self.model_selection == "score":
-            self.best_idx_ = self.equations_["score"].idxmax()
+        def get_best_idx(df):
+            if len(df) == 0:
+                return None
+            if self.model_selection == "best":
+                return df["score"].idxmax()
+            elif self.model_selection == "accuracy":
+                return df["loss"].idxmin()
+            elif self.model_selection == "score":
+                return df["score"].idxmax()
+            else:
+                return len(df) - 1
+
+        if self.multi_target_:
+            self.equations_ = {}
+            self.best_idx_ = {}
+            for j in range(len(self.hall_of_fame_)):
+                df_j = extract_df(self.hall_of_fame_[j])
+                self.equations_[j] = df_j
+                self.best_idx_[j] = get_best_idx(df_j)
         else:
-            self.best_idx_ = len(self.equations_) - 1
+            self.equations_ = extract_df(self.hall_of_fame_)
+            self.best_idx_ = get_best_idx(self.equations_)
 
-    def predict(self, X, index=None):
+    def predict(self, X, index=None, target=None):
         if self.equations_ is None:
             raise ValueError("Regressor has not been fitted yet.")
         
-        if index is None:
-            index = self.best_idx_
+        if self.multi_target_:
+            if target is None:
+                # Predict for all targets if target is not specified
+                preds = []
+                for j in range(len(self.hall_of_fame_)):
+                    preds.append(self.predict(X, index=index, target=j))
+                return np.stack(preds, axis=1)
             
-        best_member = self.equations_.loc[index]["member"]
+            df = self.equations_[target]
+            if index is None:
+                index = self.best_idx_[target]
+        else:
+            df = self.equations_
+            if index is None:
+                index = self.best_idx_
+            
+        best_member = df.loc[index]["member"]
         
         import numpy as np
         jl = _get_jl()

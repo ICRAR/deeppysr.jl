@@ -660,6 +660,7 @@ $(OPTION_DESCRIPTIONS)
     use_lexicase::Bool=false,
     use_hotspot_protection::Bool=false,
     optimizer_restart_strategy::Symbol=:random,
+    record_loss::Bool=false,
     ### Not search options; just construction options:
     define_helper_functions::Bool=true,
     #########################################
@@ -1124,6 +1125,7 @@ $(OPTION_DESCRIPTIONS)
         use_lexicase,
         use_hotspot_protection,
         optimizer_restart_strategy,
+        record_loss,
     )
 
     return options
