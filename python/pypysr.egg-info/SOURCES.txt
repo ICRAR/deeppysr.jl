@@ -8,6 +8,7 @@ python/pypysr.egg-info/SOURCES.txt
 python/pypysr.egg-info/dependency_links.txt
 python/pypysr.egg-info/requires.txt
 python/pypysr.egg-info/top_level.txt
+python/pypysr/julia_src/Manifest.toml
 python/pypysr/julia_src/Project.toml
 python/pypysr/julia_src/ext/MyPySREnzymeExt.jl
 python/pypysr/julia_src/ext/MyPySRJSON3Ext.jl
