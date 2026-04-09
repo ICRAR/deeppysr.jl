@@ -259,6 +259,7 @@ struct Options{
     deterministic::Bool
     define_helper_functions::Bool
     use_recorder::Bool
+    record_loss::Bool
     use_mdl::Bool
     use_nsga2::Bool
     use_lexicase::Bool

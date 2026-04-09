@@ -431,7 +431,7 @@ class PySRRegressor:
         progress_jl = self.progress
         if self.multi_target_:
             progress_jl = False
-        
+
         # We need to ensure progress is only set once to avoid Julia errors.
         # Julia's equation_search prefers it as a keyword argument rather than in Options.
         options_kwargs_fit = options_kwargs.copy()
@@ -441,7 +441,7 @@ class PySRRegressor:
         self.options_ = jl.seval("Main.__make_py_options")(**options_kwargs_fit)
 
         X_jl = np.ascontiguousarray(X).T # Julia expects (n_features, n_samples)
-        
+
         y_np = np.ascontiguousarray(y)
         if len(y_np.shape) == 1:
             y_jl = y_np
@@ -450,7 +450,7 @@ class PySRRegressor:
             # y is (n_samples, n_targets) in Python, but Julia expects (n_targets, n_samples)
             y_jl = y_np.T
             self.multi_target_ = True
-        
+
         if weights is not None:
             weights_np = np.ascontiguousarray(weights)
             if self.multi_target_:
@@ -485,9 +485,10 @@ class PySRRegressor:
             X_jl, y_jl, weights=weights_jl,
             niterations=self.niterations,
             options=self.options_,
-            variable_names=jl_v_names,
             parallelism=parallelism_jl,
+            variable_names=jl_v_names,
             progress=False if self.multi_target_ else progress_jl,
+            record_loss=bool(self.record_loss),
         )
 
         if self.record_loss:
@@ -495,7 +496,7 @@ class PySRRegressor:
                  self.pops_, self.hall_of_fame_, recorded_losses_jl = self.hall_of_fame_
             else:
                  self.hall_of_fame_, recorded_losses_jl = self.hall_of_fame_
-            
+
             if self.multi_target_:
                 self.recorded_losses_ = [list(losses) for losses in recorded_losses_jl]
             else:
@@ -512,7 +513,7 @@ class PySRRegressor:
         import numpy as np
         import pandas as pd
         jl = _get_jl()
-        
+
         if self.multi_target_:
             # hall_of_fame_ is a Vector of HallOfFame objects
             self.equations_ = []
@@ -581,7 +582,7 @@ class PySRRegressor:
         import numpy as np
         jl = _get_jl()
         X_jl = np.ascontiguousarray(X).T
-        
+
         if self.multi_target_:
             if index is None:
                 index = self.best_idx_
@@ -589,7 +590,7 @@ class PySRRegressor:
             if not isinstance(index, (list, tuple, np.ndarray)):
                 # If only one index provided for multi-target, assume it's for all targets
                 index = [index] * len(self.equations_)
-                
+
             outputs = []
             for j, idx in enumerate(index):
                 best_member = self.equations_[j].loc[idx]["member"]
@@ -599,7 +600,7 @@ class PySRRegressor:
         else:
             if index is None:
                 index = self.best_idx_
-                
+
             best_member = self.equations_.loc[index]["member"]
             output, did_succeed = jl.MyPySR.eval_tree_array(best_member.tree, X_jl, self.options_)
             return np.array(output)
@@ -612,10 +613,10 @@ class PySRRegressor:
         if self.multi_target_:
             if index is None:
                 index = self.best_idx_
-            
+
             if not isinstance(index, (list, tuple, np.ndarray)):
                 index = [index] * len(self.equations_)
-                
+
             return [self._extract_sympy(self.equations_[j], idx) for j, idx in enumerate(index)]
         else:
             if index is None:
@@ -626,7 +627,7 @@ class PySRRegressor:
         equation_str = df.loc[index]["equation"]
         import sympy as sp
         import re
-        
+
         # Cleanup for sympy
         equation_str = equation_str.replace('^', '**')
         expr = sp.sympify(equation_str)
