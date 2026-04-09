@@ -207,6 +207,7 @@ class PySRRegressor:
         "variable_prune_max": 0.6,
         "denoise": False,
         "select_k_features": None,
+        "record_loss": False,
     }
 
     def __init__(self, *args, **kwargs):
@@ -419,6 +420,7 @@ class PySRRegressor:
             "progress": to_jl(self.progress),
             "print_precision": int(self.print_precision),
             "output_directory": to_jl(self.output_directory),
+            "record_loss": bool(self.record_loss),
         }
         
         # add extra kwargs
@@ -486,7 +488,21 @@ class PySRRegressor:
             parallelism=parallelism_jl,
             variable_names=jl_v_names,
             progress=False if self.multi_target_ else progress_jl,
+            record_loss=bool(self.record_loss),
         )
+
+        if self.record_loss:
+            if self.warm_start: # if warm_start is true, it returns (pops, hof, losses)
+                 self.pops_, self.hall_of_fame_, recorded_losses_jl = self.hall_of_fame_
+            else:
+                 self.hall_of_fame_, recorded_losses_jl = self.hall_of_fame_
+            
+            if self.multi_target_:
+                self.recorded_losses_ = [list(losses) for losses in recorded_losses_jl]
+            else:
+                self.recorded_losses_ = list(recorded_losses_jl)
+        elif self.warm_start:
+            self.pops_, self.hall_of_fame_ = self.hall_of_fame_
 
         self._process_results()
         return self

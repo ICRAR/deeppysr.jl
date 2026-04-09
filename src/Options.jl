@@ -655,6 +655,7 @@ $(OPTION_DESCRIPTIONS)
     variable_prune_start::Int=0,
     variable_prune_ramp::Int=100,
     variable_prune_max::Float32=0.0f0,
+    record_loss::Bool=false,
     ### Not search options; just construction options:
     define_helper_functions::Bool=true,
     #########################################
@@ -1114,6 +1115,7 @@ $(OPTION_DESCRIPTIONS)
         deterministic,
         define_helper_functions,
         use_recorder,
+        record_loss,
     )
 
     return options
