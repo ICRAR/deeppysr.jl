@@ -265,7 +265,6 @@ struct Options{
     use_lexicase::Bool
     use_hotspot_protection::Bool
     optimizer_restart_strategy::Symbol
-    record_loss::Bool
 end
 
 function Base.print(io::IO, @nospecialize(options::Options))

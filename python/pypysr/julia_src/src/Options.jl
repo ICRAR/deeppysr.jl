@@ -264,6 +264,10 @@ const deprecated_options_mapping = Base.ImmutableDict(
     :enable_autodiff => :deprecated_enable_autodiff,
     :ns => :tournament_selection_n,
     :loss => :elementwise_loss,
+    :use_mdl => :use_mdl,
+    :use_nsga2 => :use_nsga2,
+    :use_lexicase => :use_lexicase,
+    :use_hotspot_protection => :use_hotspot_protection,
 )
 
 # For static analysis tools:
@@ -655,6 +659,12 @@ $(OPTION_DESCRIPTIONS)
     variable_prune_start::Int=0,
     variable_prune_ramp::Int=100,
     variable_prune_max::Float32=0.0f0,
+    record_loss::Bool=false,
+    use_mdl::Bool=false,
+    use_nsga2::Bool=false,
+    use_lexicase::Bool=false,
+    use_hotspot_protection::Bool=false,
+    optimizer_restart_strategy::Symbol=:random,
     ### Not search options; just construction options:
     define_helper_functions::Bool=true,
     #########################################
@@ -1114,6 +1124,12 @@ $(OPTION_DESCRIPTIONS)
         deterministic,
         define_helper_functions,
         use_recorder,
+        record_loss,
+        use_mdl,
+        use_nsga2,
+        use_lexicase,
+        use_hotspot_protection,
+        optimizer_restart_strategy,
     )
 
     return options

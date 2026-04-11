@@ -207,6 +207,10 @@ class PySRRegressor:
         "variable_prune_max": 0.6,
         "denoise": False,
         "select_k_features": None,
+        "use_mdl": False,
+        "use_nsga2": False,
+        "use_lexicase": False,
+        "use_hotspot_protection": False,
     }
 
     def __init__(self, *args, **kwargs):
@@ -418,6 +422,10 @@ class PySRRegressor:
             "progress": to_jl(self.progress),
             "print_precision": int(self.print_precision),
             "output_directory": to_jl(self.output_directory),
+            "use_mdl": to_jl(self.use_mdl),
+            "use_nsga2": to_jl(self.use_nsga2),
+            "use_lexicase": to_jl(self.use_lexicase),
+            "use_hotspot_protection": to_jl(self.use_hotspot_protection),
         }
         
         # add extra kwargs
