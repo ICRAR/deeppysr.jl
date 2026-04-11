@@ -473,6 +473,7 @@ class PySRRegressor:
             options=self.options_,
             parallelism=parallelism_jl,
             variable_names=jl_v_names,
+            logger=self.logger_spec if self.logger_spec is not None else jl.nothing,
         )
 
         self._process_results()
