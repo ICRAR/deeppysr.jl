@@ -25,6 +25,13 @@ def test_init_merges_both():
     assert m.niterations == 9
     assert m.maxsize == 3
 
+def test_multitarget_init():
+    m = PySRRegressor()
+    assert m.nout_ == 1
+    assert m.hall_of_fame_ is None
+    assert m.equations_ is None
+    assert m.best_idx_ is None
+
 
 def test_template_spec_exists():
     # ensure the wrapper class is importable and can be constructed with simple args

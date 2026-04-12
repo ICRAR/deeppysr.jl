@@ -238,6 +238,7 @@ class PySRRegressor:
         self.equations_ = None
         self.options_ = None
         self.best_idx_ = None
+        self.nout_ = 1
 
     def fit(self, X, y, weights=None, variable_names=None):
         # defer heavy imports until they are actually needed
@@ -428,8 +429,16 @@ class PySRRegressor:
 
         X_jl = np.ascontiguousarray(X).T # Julia expects (n_features, n_samples)
         y_jl = np.ascontiguousarray(y)
+        if y_jl.ndim == 1:
+            self.nout_ = 1
+        else:
+            self.nout_ = y_jl.shape[1]
+            y_jl = y_jl.T # Julia expects (n_out, n_samples)
+        
         if weights is not None:
             weights_jl = np.ascontiguousarray(weights)
+            if weights_jl.ndim == 2:
+                weights_jl = weights_jl.T
         else:
             weights_jl = None
 
@@ -471,7 +480,25 @@ class PySRRegressor:
         import numpy as np
         import pandas as pd
         jl = _get_jl()
-        dominating = jl.MyPySR.calculate_pareto_frontier(self.hall_of_fame_)
+
+        if self.nout_ > 1:
+            self.hall_of_fame_list_ = self.hall_of_fame_
+            self.equations_ = []
+            self.best_idx_ = []
+            for i in range(self.nout_):
+                hof = self.hall_of_fame_list_[i]
+                equations = self._process_hof(hof)
+                self.equations_.append(equations)
+                self.best_idx_.append(self._get_best_idx(equations))
+        else:
+            self.equations_ = self._process_hof(self.hall_of_fame_)
+            self.best_idx_ = self._get_best_idx(self.equations_)
+
+    def _process_hof(self, hof):
+        import numpy as np
+        import pandas as pd
+        jl = _get_jl()
+        dominating = jl.MyPySR.calculate_pareto_frontier(hof)
         
         results = []
         for member in dominating:
@@ -487,56 +514,83 @@ class PySRRegressor:
                 "member": member # Keep reference to Julia object
             })
         
-        self.equations_ = pd.DataFrame(results)
+        df = pd.DataFrame(results)
 
         # Calculate score (e.g., -d(log loss)/d(complexity))
-        if len(self.equations_) > 1:
-            for i in range(1, len(self.equations_)):
-                delta_c = self.equations_.loc[i, "complexity"] - self.equations_.loc[i-1, "complexity"]
+        if len(df) > 1:
+            for i in range(1, len(df)):
+                delta_c = df.loc[i, "complexity"] - df.loc[i-1, "complexity"]
                 if delta_c > 0:
-                    loss_i = self.equations_.loc[i, "loss"]
-                    loss_prev = self.equations_.loc[i-1, "loss"]
+                    loss_i = df.loc[i, "loss"]
+                    loss_prev = df.loc[i-1, "loss"]
                     # Avoid log(0)
                     eps = 1e-10
                     score = -(np.log(loss_i + eps) - np.log(loss_prev + eps)) / delta_c
-                    self.equations_.loc[i, "score"] = score
+                    df.loc[i, "score"] = score
+        return df
 
+    def _get_best_idx(self, equations):
         # Determine best index based on model_selection
         if self.model_selection == "best":
             # Typically "best" is highest score, but we should have a default
-            self.best_idx_ = self.equations_["score"].idxmax()
+            return equations["score"].idxmax()
         elif self.model_selection == "accuracy":
             # Lowest loss
-            self.best_idx_ = self.equations_["loss"].idxmin()
+            return equations["loss"].idxmin()
         elif self.model_selection == "score":
-            self.best_idx_ = self.equations_["score"].idxmax()
+            return equations["score"].idxmax()
         else:
-            self.best_idx_ = len(self.equations_) - 1
+            return len(equations) - 1
 
     def predict(self, X, index=None):
         if self.equations_ is None:
             raise ValueError("Regressor has not been fitted yet.")
         
-        if index is None:
-            index = self.best_idx_
-            
-        best_member = self.equations_.loc[index]["member"]
-        
         import numpy as np
         jl = _get_jl()
         X_jl = np.ascontiguousarray(X).T
-        output, did_succeed = jl.MyPySR.eval_tree_array(best_member.tree, X_jl, self.options_)
-        
-        return np.array(output)
+
+        if self.nout_ > 1:
+            if index is None:
+                index = self.best_idx_
+            
+            outputs = []
+            for i in range(self.nout_):
+                idx = index[i] if isinstance(index, list) else index
+                best_member = self.equations_[i].loc[idx]["member"]
+                output, did_succeed = jl.MyPySR.eval_tree_array(best_member.tree, X_jl, self.options_)
+                outputs.append(np.array(output))
+            
+            return np.stack(outputs, axis=1)
+        else:
+            if index is None:
+                index = self.best_idx_
+                
+            best_member = self.equations_.loc[index]["member"]
+            output, did_succeed = jl.MyPySR.eval_tree_array(best_member.tree, X_jl, self.options_)
+            return np.array(output)
 
     def sympy(self, index=None):
         if self.equations_ is None:
             raise ValueError("Regressor has not been fitted yet.")
 
-        if index is None:
-            index = self.best_idx_
+        if self.nout_ > 1:
+            if index is None:
+                index = self.best_idx_
+            
+            return [self._get_sympy(i, index[i] if isinstance(index, list) else index) for i in range(self.nout_)]
+        else:
+            if index is None:
+                index = self.best_idx_
+            return self._get_sympy(None, index)
+
+    def _get_sympy(self, i, index):
+        if i is not None:
+            equation_df = self.equations_[i]
+        else:
+            equation_df = self.equations_
         
-        equation_str = self.equations_.loc[index]["equation"]
+        equation_str = equation_df.loc[index]["equation"]
         import sympy as sp
         # Try to parse the equation string into a sympy expression
         # MyPySR string format might need some cleanup for sympy
@@ -550,6 +604,7 @@ class PySRRegressor:
         # Find all symbols starting with x followed by digits
         import re
         symbols = [s for s in expr.free_symbols if re.match(r'^x\d+$', str(s))]
+        
         mapping = {}
         for s in symbols:
             match = re.match(r'^x(\d+)$', str(s))
@@ -558,8 +613,6 @@ class PySRRegressor:
                 if idx > 0:
                     mapping[s] = sp.Symbol(f'x{idx-1}')
                 else:
-                    # If x0 is already there, it might be from a custom variable name 
-                    # or standard PySR. We keep it as is.
                     mapping[s] = s
         
         return expr.xreplace(mapping)
@@ -567,4 +620,6 @@ class PySRRegressor:
     def get_best_equation(self):
         if self.equations_ is None:
             return None
+        if self.nout_ > 1:
+            return [self.equations_[i].loc[self.best_idx_[i]]["equation"] for i in range(self.nout_)]
         return self.equations_.loc[self.best_idx_]["equation"]
