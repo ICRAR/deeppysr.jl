@@ -3,6 +3,10 @@ module ConstantOptimizationModule
 using Random: AbstractRNG, default_rng
 using LineSearches: LineSearches
 using Optim: Optim
+using LsqFit: curve_fit
+using LossFunctions: SupervisedLoss, L2DistLoss
+using Sobol: SobolSeq, next!
+using LatinHypercubeSampling: randomLHC, scaleLHC
 using ADTypes: AbstractADType, AutoEnzyme
 using DifferentiationInterface: value_and_gradient, prepare_gradient
 using DynamicExpressions:
@@ -77,36 +81,95 @@ end
 function _optimize_constants_inner(
     f::F, fg!::G, x0, refs, dataset, member::P, options, algorithm, optimizer_options, rng
 )::Tuple{P,Float64} where {F,G,T,L,P<:PopMember{T,L}}
+    use_lm = (algorithm == "LM") && (options.elementwise_loss isa SupervisedLoss) && (options.elementwise_loss isa L2DistLoss)
+    
     obj = if algorithm isa Optim.Newton || options.autodiff_backend === nothing
         f
     else
         Optim.only_fg!(fg!)
     end
     baseline = f(x0)
-    result = Optim.optimize(obj, x0, algorithm, optimizer_options)
-    eval_fraction = dataset_fraction(dataset)
-    num_evals = result.f_calls * eval_fraction
-    # Try other initial conditions:
-    for _ in 1:(options.optimizer_nrestarts)
-        eps = randn(rng, T, size(x0)...)
-        xt = @. x0 * (T(1) + T(1//2) * eps)
-        tmpresult = Optim.optimize(obj, xt, algorithm, optimizer_options)
-        num_evals += tmpresult.f_calls * eval_fraction
-        # TODO: Does this need to take into account h_calls?
+    
+    result_minimizer = copy(x0)
+    result_minimum = baseline
 
-        if tmpresult.minimum < result.minimum
-            result = tmpresult
+    if !use_lm
+        opt_result = Optim.optimize(obj, x0, algorithm, optimizer_options)
+        result_minimum = opt_result.minimum
+        result_minimizer .= opt_result.minimizer
+        num_evals = opt_result.f_calls * dataset_fraction(dataset)
+    else
+        # residual model for LsqFit
+        function model(X, p)
+            set_scalar_constants!(member.tree, p, refs)
+            out, completion = eval_tree_array(member.tree, X, options)
+            return out
+        end
+        lsq_fit_result = curve_fit(model, dataset.X, dataset.y, x0)
+        result_minimum = sum(abs2, lsq_fit_result.resid) / length(dataset.y)
+        result_minimizer .= lsq_fit_result.param
+        num_evals = 1.0 # Approximate
+    end
+
+    # Try other initial conditions:
+    if options.optimizer_nrestarts > 0
+        n_restarts = options.optimizer_nrestarts
+        d = length(x0)
+        
+        restart_points = if options.optimizer_restart_strategy === :sobol
+            s = SobolSeq(d)
+            [next!(s) for _ in 1:n_restarts]
+        elseif options.optimizer_restart_strategy === :lhs
+            lhc = randomLHC(n_restarts, d)
+            scaled = scaleLHC(lhc, [(0.0, 1.0) for _ in 1:d])
+            [scaled[i, :] for i in 1:n_restarts]
+        else
+            nothing
+        end
+
+        for i in 1:n_restarts
+            xt = if restart_points !== nothing
+                # Scale [0, 1] to [-10, 10] or around x0?
+                # Let's use [-10, 10] as it covers a good range for most constants.
+                T.(-10.0 .+ 20.0 .* restart_points[i])
+            else
+                eps = randn(rng, T, size(x0)...)
+                @. x0 * (T(1) + T(1//2) * eps)
+            end
+
+            if !use_lm
+                tmpresult = Optim.optimize(obj, xt, algorithm, optimizer_options)
+                num_evals += tmpresult.f_calls * dataset_fraction(dataset)
+                if tmpresult.minimum < result_minimum
+                    result_minimum = tmpresult.minimum
+                    result_minimizer .= tmpresult.minimizer
+                end
+            else
+                tmplsq = curve_fit(model, dataset.X, dataset.y, xt)
+                tmp_min = sum(abs2, tmplsq.resid) / length(dataset.y)
+                if tmp_min < result_minimum
+                    result_minimum = tmp_min
+                    result_minimizer .= tmplsq.param
+                end
+                num_evals += 1.0
+            end
         end
     end
 
-    if result.minimum < baseline
-        set_scalar_constants!(member.tree, result.minimizer, refs)
-        member.loss = f(result.minimizer; regularization=true)
+    if result_minimum < baseline
+        set_scalar_constants!(member.tree, result_minimizer, refs)
+        member.loss = f(result_minimizer; regularization=true)
         member.cost = loss_to_cost(
-            member.loss, dataset.use_baseline, dataset.baseline_loss, member, options
+            member.loss,
+            dataset.use_baseline,
+            dataset.baseline_loss,
+            member,
+            options,
+            nothing,
+            dataset,
         )
         member.birth = get_birth_order(; deterministic=options.deterministic)
-        num_evals += eval_fraction
+        num_evals += dataset_fraction(dataset)
     else
         # Reset to original state
         set_scalar_constants!(member.tree, x0, refs)

@@ -21,13 +21,17 @@ struct RunningSearchStatistics
     window_size::Int
     frequencies::Vector{Float64}
     normalized_frequencies::Vector{Float64}  # Stores `frequencies`, but normalized (updated once in a while)
+    stable_subtrees::Set{String}
 end
 
 function RunningSearchStatistics(; options::AbstractOptions, window_size::Int=100000)
     init_frequencies = ones(Float64, options.maxsize)
 
     return RunningSearchStatistics(
-        window_size, init_frequencies, copy(init_frequencies) / sum(init_frequencies)
+        window_size,
+        init_frequencies,
+        copy(init_frequencies) / sum(init_frequencies),
+        Set{String}(),
     )
 end
 

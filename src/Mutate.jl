@@ -445,9 +445,10 @@ function mutate!(
     options::AbstractOptions;
     recorder::RecordType,
     temperature,
+    running_search_statistics::Union{RunningSearchStatistics,Nothing}=nothing,
     kws...,
 ) where {N<:AbstractExpression,P<:PopMember}
-    tree = mutate_constant(tree, temperature, options)
+    tree = mutate_constant(tree, temperature, options, running_search_statistics)
     @recorder recorder["type"] = "mutate_constant"
     return MutationResult{N,P}(; tree=tree)
 end
@@ -459,9 +460,10 @@ function mutate!(
     ::AbstractMutationWeights,
     options::AbstractOptions;
     recorder::RecordType,
+    running_search_statistics::Union{RunningSearchStatistics,Nothing}=nothing,
     kws...,
 ) where {N<:AbstractExpression,P<:PopMember}
-    tree = mutate_operator(tree, options)
+    tree = mutate_operator(tree, options, running_search_statistics)
     @recorder recorder["type"] = "mutate_operator"
     return MutationResult{N,P}(; tree=tree)
 end
@@ -474,9 +476,10 @@ function mutate!(
     options::AbstractOptions;
     recorder::RecordType,
     nfeatures,
+    running_search_statistics::Union{RunningSearchStatistics,Nothing}=nothing,
     kws...,
 ) where {N<:AbstractExpression,P<:PopMember}
-    tree = mutate_feature(tree, nfeatures)
+    tree = mutate_feature(tree, nfeatures, options, running_search_statistics)
     @recorder recorder["type"] = "mutate_feature"
     return MutationResult{N,P}(; tree=tree)
 end
@@ -502,9 +505,10 @@ function mutate!(
     ::AbstractMutationWeights,
     options::AbstractOptions;
     recorder::RecordType,
+    running_search_statistics::Union{RunningSearchStatistics,Nothing}=nothing,
     kws...,
 ) where {N<:AbstractExpression,P<:PopMember}
-    tree = swap_operands(tree)
+    tree = swap_operands(tree, options, running_search_statistics)
     @recorder recorder["type"] = "swap_operands"
     return MutationResult{N,P}(; tree=tree)
 end

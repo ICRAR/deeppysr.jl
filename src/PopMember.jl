@@ -85,6 +85,9 @@ function PopMember(
     if ref == -1
         ref = generate_reference()
     end
+    if deterministic === nothing && options !== nothing
+        deterministic = options.deterministic
+    end
     if !(deterministic isa Bool)
         throw(
             ArgumentError(
@@ -129,6 +132,9 @@ function PopMember(
     parent::Int=-1,
     deterministic=nothing,
 ) where {T<:DATA_TYPE,L<:LOSS_TYPE}
+    if deterministic === nothing
+        deterministic = options.deterministic
+    end
     ex = create_expression(tree, options, dataset)
     set_complexity = complexity === nothing ? compute_complexity(ex, options) : complexity
     @assert set_complexity != -1

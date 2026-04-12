@@ -15,8 +15,10 @@ using DynamicExpressions:
     has_operators,
     get_child,
     set_child!,
-    max_degree
+    max_degree,
+    string_tree
 using ..CoreModule: AbstractOptions, DATA_TYPE, init_value, sample_value
+using ..AdaptiveParsimonyModule: RunningSearchStatistics
 
 import ..CoreModule: mutate_value
 
@@ -74,17 +76,30 @@ function random_node(
     return rand(rng, NodeSampler(; tree, filter))
 end
 
+function protected_sampler(tree, options, running_search_statistics, filter)
+    if options.use_hotspot_protection && running_search_statistics !== nothing
+        protected = running_search_statistics.stable_subtrees
+        f = t -> filter(t) && !(string_tree(t, options) in protected)
+        # Check if any node matches the protected filter
+        # If not, fall back to the original filter
+        if any(f, tree)
+            return NodeSampler(; tree, filter=f)
+        end
+    end
+    return NodeSampler(; tree, filter)
+end
+
 """Swap operands in operators"""
-function swap_operands(ex::AbstractExpression, rng::AbstractRNG=default_rng())
+function swap_operands(ex::AbstractExpression, options::AbstractOptions, running_search_statistics::Union{RunningSearchStatistics,Nothing}=nothing, rng::AbstractRNG=default_rng())
     tree, context = get_contents_for_mutation(ex, rng)
-    ex = with_contents_for_mutation(ex, swap_operands(tree, rng), context)
+    ex = with_contents_for_mutation(ex, swap_operands(tree, options, running_search_statistics, rng), context)
     return ex
 end
-function swap_operands(tree::AbstractNode, rng::AbstractRNG=default_rng())
+function swap_operands(tree::AbstractNode, options::AbstractOptions, running_search_statistics::Union{RunningSearchStatistics,Nothing}=nothing, rng::AbstractRNG=default_rng())
     if !any(node -> node.degree > 1, tree)
         return tree
     end
-    node = rand(rng, NodeSampler(; tree, filter=t -> t.degree > 1))
+    node = rand(rng, protected_sampler(tree, options, running_search_statistics, t -> t.degree > 1))
     deg = node.degree
     i1 = rand(rng, 1:deg)
     i2 = deg == 2 ? (i1 == 1 ? 2 : 1) : rand(rng, filter(!=(i1), 1:deg))
@@ -97,19 +112,19 @@ end
 
 """Randomly convert an operator into another one (binary->binary; unary->unary)"""
 function mutate_operator(
-    ex::AbstractExpression{T}, options::AbstractOptions, rng::AbstractRNG=default_rng()
+    ex::AbstractExpression{T}, options::AbstractOptions, running_search_statistics::Union{RunningSearchStatistics,Nothing}=nothing, rng::AbstractRNG=default_rng()
 ) where {T<:DATA_TYPE}
     tree, context = get_contents_for_mutation(ex, rng)
-    ex = with_contents_for_mutation(ex, mutate_operator(tree, options, rng), context)
+    ex = with_contents_for_mutation(ex, mutate_operator(tree, options, running_search_statistics, rng), context)
     return ex
 end
 function mutate_operator(
-    tree::AbstractExpressionNode, options::AbstractOptions, rng::AbstractRNG=default_rng()
+    tree::AbstractExpressionNode, options::AbstractOptions, running_search_statistics::Union{RunningSearchStatistics,Nothing}=nothing, rng::AbstractRNG=default_rng()
 )
     if !(has_operators(tree))
         return tree
     end
-    node = rand(rng, NodeSampler(; tree, filter=t -> t.degree != 0))
+    node = rand(rng, protected_sampler(tree, options, running_search_statistics, t -> t.degree != 0))
     node.op = rand(rng, 1:(options.nops[node.degree]))
     return tree
 end
@@ -119,11 +134,12 @@ function mutate_constant(
     ex::AbstractExpression{T},
     temperature,
     options::AbstractOptions,
+    running_search_statistics::Union{RunningSearchStatistics,Nothing}=nothing,
     rng::AbstractRNG=default_rng(),
 ) where {T<:DATA_TYPE}
     tree, context = get_contents_for_mutation(ex, rng)
     ex = with_contents_for_mutation(
-        ex, mutate_constant(tree, temperature, options, rng), context
+        ex, mutate_constant(tree, temperature, options, running_search_statistics, rng), context
     )
     return ex
 end
@@ -131,6 +147,7 @@ function mutate_constant(
     tree::AbstractExpressionNode{T},
     temperature,
     options::AbstractOptions,
+    running_search_statistics::Union{RunningSearchStatistics,Nothing}=nothing,
     rng::AbstractRNG=default_rng(),
 ) where {T<:DATA_TYPE}
     # T is between 0 and 1.
@@ -138,7 +155,7 @@ function mutate_constant(
     if !(has_constants(tree))
         return tree
     end
-    node = rand(rng, NodeSampler(; tree, filter=t -> (t.degree == 0 && t.constant)))
+    node = rand(rng, protected_sampler(tree, options, running_search_statistics, t -> (t.degree == 0 && t.constant)))
     node.val = mutate_value(rng, node.val, temperature, options)
     return tree
 end
@@ -163,21 +180,21 @@ end
 
 """Randomly change which feature a variable node points to"""
 function mutate_feature(
-    ex::AbstractExpression{T}, nfeatures::Int, rng::AbstractRNG=default_rng()
+    ex::AbstractExpression{T}, nfeatures::Int, options::AbstractOptions, running_search_statistics::Union{RunningSearchStatistics,Nothing}=nothing, rng::AbstractRNG=default_rng()
 ) where {T<:DATA_TYPE}
     tree, context = get_contents_for_mutation(ex, rng)
     local_nfeatures = get_nfeatures_for_mutation(ex, context, nfeatures)
-    ex = with_contents_for_mutation(ex, mutate_feature(tree, local_nfeatures, rng), context)
+    ex = with_contents_for_mutation(ex, mutate_feature(tree, local_nfeatures, options, running_search_statistics, rng), context)
     return ex
 end
 function mutate_feature(
-    tree::AbstractExpressionNode{T}, nfeatures::Int, rng::AbstractRNG=default_rng()
+    tree::AbstractExpressionNode{T}, nfeatures::Int, options::AbstractOptions, running_search_statistics::Union{RunningSearchStatistics,Nothing}=nothing, rng::AbstractRNG=default_rng()
 ) where {T<:DATA_TYPE}
     # Quick checks for if there is nothing to do
     nfeatures <= 1 && return tree
     !any(node -> node.degree == 0 && !node.constant, tree) && return tree
 
-    node = rand(rng, NodeSampler(; tree, filter=t -> (t.degree == 0 && !t.constant)))
+    node = rand(rng, protected_sampler(tree, options, running_search_statistics, t -> (t.degree == 0 && !t.constant)))
     node.feature = rand(rng, filter(!=(node.feature), 1:nfeatures))
     return tree
 end

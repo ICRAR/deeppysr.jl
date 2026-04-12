@@ -1,8 +1,9 @@
 module PopulationModule
 
 using StatsBase: StatsBase
+using Random: shuffle, rand
 using DispatchDoctor: @unstable
-using DynamicExpressions: AbstractExpression, string_tree, parse_expression, with_type_parameters
+using DynamicExpressions: AbstractExpression, string_tree, parse_expression, with_type_parameters, eval_tree_array
 using ..CoreModule: AbstractOptions, Options, Dataset, RecordType, DATA_TYPE, LOSS_TYPE
 using ..ComplexityModule: compute_complexity
 using ..LossFunctionsModule: eval_cost, update_baseline_loss!
@@ -126,26 +127,115 @@ end
 # Sample the population, and get the best member from that sample
 function best_of_sample(
     pop::Population{T,L,N},
+    dataset::Union{Dataset{T,L},Nothing},
     running_search_statistics::RunningSearchStatistics,
     options::AbstractOptions,
 ) where {T,L,N}
     sample = sample_pop(pop, options)
-    return copy(_best_of_sample(sample.members, running_search_statistics, options))
+    return copy(_best_of_sample(sample.members, dataset, running_search_statistics, options))
 end
+function best_of_sample(
+    pop::Population{T,L,N},
+    running_search_statistics::RunningSearchStatistics,
+    options::AbstractOptions,
+) where {T,L,N}
+    return best_of_sample(pop, nothing, running_search_statistics, options)
+end
+
 function _best_of_sample(
     members::Vector{P},
+    dataset::Union{Dataset{T,L},Nothing},
     running_search_statistics::RunningSearchStatistics,
     options::AbstractOptions,
 ) where {T,L,P<:PopMember{T,L}}
+    n = length(members)
+    if n == 0
+        return error("Tournament selection on empty sample")
+    end
+    if n == 1
+        return members[1]
+    end
+
+    if options.use_lexicase && dataset !== nothing
+        candidates = collect(1:n)
+        # Evaluate all members in tournament on entire dataset
+        predictions = [eval_tree_array(members[i].tree, dataset.X, options)[1] for i in 1:n]
+        
+        cases = shuffle(1:dataset.n)
+        for case in cases
+            losses = [options.elementwise_loss(predictions[i][case], dataset.y[case]) for i in candidates]
+            best_loss = minimum(losses)
+            # Epsilon-Lexicase
+            epsilon = 1e-6
+            candidates = candidates[losses .<= (best_loss + L(epsilon))]
+            if length(candidates) == 1
+                return members[candidates[1]]
+            end
+        end
+        return members[rand(candidates)]
+    end
+
+    if options.use_nsga2
+        # Objectives: loss, complexity
+        ranks = ones(Int, n)
+        losses = [m.loss for m in members]
+        complexities = [compute_complexity(m, options) for m in members]
+        
+        # Dominance count
+        for i in 1:n, j in 1:n
+            if i == j continue end
+            if (losses[j] <= losses[i] && complexities[j] <= complexities[i]) &&
+               (losses[j] < losses[i] || complexities[j] < complexities[i])
+                ranks[i] += 1
+            end
+        end
+        
+        # Best rank
+        best_rank = minimum(ranks)
+        top_candidates = findall(r -> r == best_rank, ranks)
+        if length(top_candidates) == 1
+            return members[top_candidates[1]]
+        end
+        
+        # Crowding Distance for those with best rank
+        if length(top_candidates) > 2
+            subset_losses = losses[top_candidates]
+            subset_complexities = complexities[top_candidates]
+            
+            dist = zeros(Float64, length(top_candidates))
+            
+            # Loss objective
+            idx1 = sortperm(subset_losses)
+            dist[idx1[1]] = dist[idx1[end]] = Inf
+            range1 = subset_losses[idx1[end]] - subset_losses[idx1[1]]
+            if range1 > 0
+                for j in 2:(length(top_candidates)-1)
+                    dist[idx1[j]] += (subset_losses[idx1[j+1]] - subset_losses[idx1[j-1]]) / range1
+                end
+            end
+            
+            # Complexity objective
+            idx2 = sortperm(subset_complexities)
+            dist[idx2[1]] = dist[idx2[end]] = Inf
+            range2 = Float64(subset_complexities[idx2[end]] - subset_complexities[idx2[1]])
+            if range2 > 0
+                for j in 2:(length(top_candidates)-1)
+                    dist[idx2[j]] += (subset_complexities[idx2[j+1]] - subset_complexities[idx2[j-1]]) / range2
+                end
+            end
+            
+            best_idx = argmax(dist)
+            return members[top_candidates[best_idx]]
+        else
+            return members[rand(top_candidates)]
+        end
+    end
+
+    # Standard tournament selection
     p = options.tournament_selection_p
-    n = length(members)  # == tournament_selection_n
     adjusted_costs = Vector{L}(undef, n)
     if options.use_frequency_in_tournament
-        # Score based on frequency of that size occurring.
-        # In the end, all sizes should be just as common in the population.
         adaptive_parsimony_scaling = L(options.adaptive_parsimony_scaling)
-        # e.g., for 100% occupied at one size, exp(-20*1) = 2.061153622438558e-9; which seems like a good punishment for dominating the population.
-
         for i in 1:n
             member = members[i]
             size = compute_complexity(member, options)
@@ -163,10 +253,7 @@ function _best_of_sample(
     chosen_idx = if p == 1.0
         argmin_fast(adjusted_costs)
     else
-        # First, decide what place we take (usually 1st place wins):
         tournament_winner = StatsBase.sample(get_tournament_selection_weights(options))
-        # Then, find the member that won that place, given
-        # their fitness:
         if tournament_winner == 1
             argmin_fast(adjusted_costs)
         else
@@ -174,6 +261,13 @@ function _best_of_sample(
         end
     end
     return members[chosen_idx]
+end
+function _best_of_sample(
+    members::Vector{P},
+    running_search_statistics::RunningSearchStatistics,
+    options::AbstractOptions,
+) where {T,L,P<:PopMember{T,L}}
+    return _best_of_sample(members, nothing, running_search_statistics, options)
 end
 _get_cost(member::PopMember) = member.cost
 

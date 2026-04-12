@@ -2,7 +2,7 @@ module LossFunctionsModule
 
 using DispatchDoctor: @stable
 using DynamicExpressions:
-    AbstractExpression, AbstractExpressionNode, get_tree, eval_tree_array
+    AbstractExpression, AbstractExpressionNode, get_tree, eval_tree_array, count_scalar_constants
 using LossFunctions: LossFunctions
 using LossFunctions: SupervisedLoss
 using ..CoreModule:
@@ -174,7 +174,30 @@ function loss_to_cost(
     member,
     options::AbstractOptions,
     complexity::Union{Int,Nothing}=nothing,
+    dataset::Union{Dataset,Nothing}=nothing,
 )::L where {L<:LOSS_TYPE}
+    if options.use_mdl
+        n = dataset !== nothing ? dataset.n : 100
+        size = @something(complexity, compute_complexity(member, options))
+        n_constants = count_scalar_constants(get_tree_from_member(member))
+        
+        # Effective complexity for MDL
+        # bits_per_node ~ 4, bits_per_constant ~ 32. 
+        # so k = size + 8 * n_constants.
+        k = size + 8 * n_constants
+        
+        # MDL = log(MSE) + k * log(n) / n
+        # Since we want a value that behaves like PySR's cost (minimized),
+        # but is also somewhat compatible with existing costs.
+        # Loss here is MSE.
+        loss_val = if loss > 1e-10
+            L(log(loss) + k * log(n) / n)
+        else
+            L(-23.0 + k * log(n) / n) # log(1e-10) is -23.0
+        end
+        return loss_val
+    end
+
     # TODO: Come up with a more general normalization scheme.
     normalization = if baseline >= L(0.01) && use_baseline
         baseline
@@ -204,6 +227,7 @@ function eval_cost(
         member,
         options,
         complexity,
+        dataset,
     )
     return cost, result_loss
 end

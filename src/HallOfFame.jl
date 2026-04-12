@@ -1,12 +1,13 @@
 module HallOfFameModule
 
 using StyledStrings: @styled_str
-using DynamicExpressions: AbstractExpression, string_tree
+using DynamicExpressions: AbstractExpression, string_tree, get_tree, get_child
 using ..UtilsModule: split_string, AnnotatedIOBuffer, dump_buffer
 using ..CoreModule:
     AbstractOptions, Dataset, DATA_TYPE, LOSS_TYPE, relu, create_expression, init_value
 using ..ComplexityModule: compute_complexity
 using ..PopMemberModule: PopMember
+using ..AdaptiveParsimonyModule: RunningSearchStatistics
 using ..InterfaceDynamicExpressionsModule: format_dimensions, WILDCARD_UNIT_STRING
 using Printf: @sprintf
 
@@ -274,6 +275,52 @@ function format_hall_of_fame(hof::AbstractVector{<:HallOfFame}, options)
         complexities=[out.complexities for out in outs],
     )
 end
-# TODO: Re-use this in `string_dominating_pareto_curve`
+
+function update_stable_subtrees!(
+    hof::HallOfFame,
+    running_search_statistics::RunningSearchStatistics,
+    options::AbstractOptions,
+)
+    if !options.use_hotspot_protection
+        return nothing
+    end
+
+    counts = Dict{String,Int}()
+    n_models = 0
+    for i in 1:options.maxsize
+        if hof.exists[i]
+            n_models += 1
+            count_subtrees!(counts, hof.members[i].tree, options)
+        end
+    end
+
+    if n_models > 0
+        empty!(running_search_statistics.stable_subtrees)
+        # Threshold: subtree must appear in at least 20% of HoF models
+        # and must have complexity > 1 (not just a single variable or constant)
+        threshold = max(2, ceil(Int, n_models * 0.2))
+        for (s, count) in counts
+            if count >= threshold
+                push!(running_search_statistics.stable_subtrees, s)
+            end
+        end
+    end
+    return nothing
+end
+
+function count_subtrees!(counts, tree, options)
+    # Only count sub-trees with at least one operator to avoid protecting simple constants/variables too much
+    # unless they are very frequent.
+    # Actually, the user said "sub-trees".
+    t = get_tree(tree)
+    if compute_complexity(t, options) > 1
+        s = string_tree(t, options)
+        counts[s] = get(counts, s, 0) + 1
+    end
+    for i in 1:t.degree
+        count_subtrees!(counts, get_child(t, i), options)
+    end
+    return nothing
+end
 
 end
