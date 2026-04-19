@@ -18,7 +18,7 @@ def _initialize_julia():
     # Ensure dependencies are installed
     if not os.path.exists(os.path.join(julia_src_path, "Manifest.toml")):
         jl.Pkg.instantiate()
-    jl.seval('using MyPySR, Optim, LineSearches')
+    jl.seval('using MyPySR, Optim, LineSearches, Random')
     
     # Define a helper function in Julia to ensure proper typing for Options
     jl.seval("""
