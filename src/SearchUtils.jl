@@ -611,6 +611,10 @@ function save_to_file(
     options::AbstractOptions,
     ropt::AbstractRuntimeOptions,
 ) where {T,L}
+    options.save_to_file || return nothing
+    if isempty(dominating)
+        return nothing
+    end
     output_directory = joinpath(something(options.output_directory, "outputs"), ropt.run_id)
     mkpath(output_directory)
     filename = nout > 1 ? "hall_of_fame_output$(j).csv" : "hall_of_fame.csv"

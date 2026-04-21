@@ -186,6 +186,7 @@ class PySRRegressor:
         "deterministic": False,
         "warm_start": False,
         "verbosity": 1,
+        "save_to_file": True,
         "update_verbosity": None,
         "print_precision": 5,
         "progress": True,
@@ -223,6 +224,11 @@ class PySRRegressor:
         # populate fields with defaults, overriding with any kwargs
         for k, default in self._DEFAULTS.items():
             setattr(self, k, kwargs.pop(k, default))
+
+        # If verbosity is 0, we should default progress to False
+        # unless it was explicitly set to True in the kwargs.
+        if self.verbosity == 0 and "progress" not in kwargs:
+            self.progress = False
 
         # ensure operators have sensible defaults if None
         if self.binary_operators is None:
@@ -417,6 +423,7 @@ class PySRRegressor:
             "timeout_in_seconds": to_jl(self.timeout_in_seconds),
             "max_evals": to_jl(self.max_evals),
             "progress": to_jl(self.progress),
+            "save_to_file": to_jl(self.save_to_file),
             "print_precision": int(self.print_precision),
             "output_directory": to_jl(self.output_directory),
         }
