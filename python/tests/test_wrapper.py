@@ -33,6 +33,18 @@ def test_multitarget_init():
     assert m.best_idx_ is None
 
 
+def test_warm_start_initial_state():
+    m = PySRRegressor(warm_start=True)
+    assert m.warm_start is True
+    assert m._warm_state_ is None
+
+
+def test_warm_start_default_false():
+    m = PySRRegressor()
+    assert m.warm_start is False
+    assert m._warm_state_ is None
+
+
 def test_template_spec_exists():
     # ensure the wrapper class is importable and can be constructed with simple args
     from pypysr import TemplateExpressionSpec, TemplateStructure

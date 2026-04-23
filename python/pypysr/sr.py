@@ -246,6 +246,9 @@ class PySRRegressor:
         self.best_idx_ = None
         self.nout_ = 1
 
+        # cached search state for warm start (populated when warm_start=True)
+        self._warm_state_ = None
+
     def fit(self, X, y, weights=None, variable_names=None):
         # defer heavy imports until they are actually needed
         import numpy as np
@@ -469,14 +472,31 @@ class PySRRegressor:
             # Explicitly convert to Julia Vector{String} to avoid PyList{Any} TypeErrors
             # in MyPySR.equation_search
             jl_v_names = jl.Vector[jl.String]([str(n) for n in variable_names])
-        
-        self.hall_of_fame_ = jl.MyPySR.equation_search(
+
+        # Determine saved_state for warm start
+        saved_state = jl.nothing
+        if self.warm_start and self._warm_state_ is not None:
+            saved_state = self._warm_state_
+
+        # When warm_start is enabled we ask Julia to return the full search
+        # state (populations + hall-of-fame) so we can resume from it on the
+        # next call to fit().
+        result = jl.MyPySR.equation_search(
             X_jl, y_jl, weights=weights_jl,
             niterations=self.niterations,
             options=self.options_,
             parallelism=parallelism_jl,
             variable_names=jl_v_names,
+            saved_state=saved_state,
+            return_state=self.warm_start,
         )
+
+        if self.warm_start:
+            # result is a (pops, hof) tuple; cache it for future fit() calls
+            self._warm_state_ = result
+            self.hall_of_fame_ = result[1]  # index 1 = hof (Julia 1-based via juliacall)
+        else:
+            self.hall_of_fame_ = result
 
         self._process_results()
         return self
