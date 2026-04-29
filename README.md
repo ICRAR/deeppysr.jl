@@ -1,63 +1,174 @@
-<!-- prettier-ignore-start -->
-<div align="center">
+# DeepPySR
 
-MyPySR.jl searches for symbolic expressions which optimize a particular objective.
+**DeepPySR** searches for symbolic expressions which optimize a particular objective. It supports both standard symbolic regression and multi-layer symbolic regression. It also includes advanced features like dynamic variable pruning and adaptive parsimony to handle complex, high-dimensional datasets.
 
-https://github.com/MilesCranmer/MyPySR.jl/assets/7593028/f5b68f1f-9830-497f-a197-6ae332c94ee0
+---
+
+### What's New in DeepPySR?
+
+DeepPySR extends the core `SymbolicRegression.jl` with several powerful features designed for deeper searches and better feature selection:
+
+1.  **Multi-layer Symbolic Regression (`DeepPySR`)**:
+    Automatically discover hierarchical symbolic relationships. It decomposes complex problems into multiple layers: $y = f(g(X))$.
+2.  **Dynamic Variable Pruning**:
+    A scheduling mechanism that starts with many features and "squeezes" out less relevant ones during the search, performing automated feature selection.
+3.  **Adaptive Parsimony Scaling**:
+    Prevents population "bloat" by penalizing complexities that over-populate the search space, forcing the algorithm to explore new, diverse expression sizes.
+4.  **Integrated Visualization**:
+    Built-in tools to plot symbolic hierarchies as graphs or circular dependency maps.
+5.  **Seamless Python Integration**:
+    A revamped `deeppysr` Python package that works directly with Julia via `juliacall`, supporting `scikit-learn` workflows.
+
+---
 
 <table>
 <thead>
 <tr>
-<th align="center">Latest release</th>
+<th align="center">Language</th>
+<th align="center">Package</th>
 <th align="center">Documentation</th>
-<th align="center">Forums</th>
-<th align="center">Paper</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td align="center"><a href="https://juliahub.com/ui/Packages/MyPySR/X2eIS"><img src="https://juliahub.com/docs/MyPySR/version.svg" alt="version"></a></td>
-<td align="center"><a href="https://ai.damtp.cam.ac.uk/symbolicregression/dev/"><img src="https://img.shields.io/badge/docs-dev-blue.svg" alt="Dev"></a></td>
-<td align="center"><a href="https://github.com/MilesCranmer/PySR/discussions"><img src="https://img.shields.io/badge/discussions-github-informational" alt="Discussions"></a></td>
-<td align="center"><a href="https://arxiv.org/abs/2305.01582"><img src="https://img.shields.io/badge/arXiv-2305.01582-b31b1b" alt="Paper"></a></td>
+<td align="center"><strong>Python</strong></td>
+<td align="center"><code>deeppysr</code></td>
+<td align="center"><a href="#python-quickstart-deeppysr">Quickstart</a></td>
 </tr>
 <tr>
-<td align="center"><strong>Build status</strong></td>
-<td align="center"><strong>Coverage</strong></td>
-<td align="center"></td>
-<td align="center"></td>
-</tr>
-<tr>
-<td align="center"><a href=".github/workflows/CI.yml"><img src="https://github.com/MilesCranmer/MyPySR.jl/workflows/CI/badge.svg" alt="CI"></a></td>
-<td align="center"><a href="https://coveralls.io/github/MilesCranmer/MyPySR.jl?branch=master"><img src="https://coveralls.io/repos/github/MilesCranmer/MyPySR.jl/badge.svg?branch=master" alt="Coverage Status"></a></td>
-<td align="center"></td>
-<td align="center"></td>
+<td align="center"><strong>Julia</strong></td>
+<td align="center"><code>DeepPySR.jl</code></td>
+<td align="center"><a href="#julia-quickstart-deeppysrjl">Quickstart</a></td>
 </tr>
 </tbody>
 </table>
 
-Check out [PySR](https://github.com/MilesCranmer/PySR) for
-a Python frontend.
-
-A minimal Python wrapper for *this* package also exists in the
-`python/` subdirectory of this repository.  After installing
-``pyjulia`` you can do::
-
-    from MyPySR import PySRRegressor, jl
-
-and construct models that mirror the Julia `SRRegressor` type.  The
-constructor accepts all of the same keyword arguments (see the
-`python/README.md` file for details) and an additional
-``use_cuda=True`` flag which loads the CUDA stack in case GPU
-acceleration is desired.
 [Cite this software](https://arxiv.org/abs/2305.01582)
 
-</div>
-<!-- prettier-ignore-end -->
+---
+
+## Python Quickstart (deeppysr)
+
+The `deeppysr` package provides a high-level Python interface to the DeepPySR engine, compatible with `scikit-learn`.
+
+### Installation
+
+```bash
+pip install -e .
+```
+
+### Basic Usage (PySRRegressor)
+
+```python
+from deeppysr import PySRRegressor
+import numpy as np
+
+# Generate data
+X = np.random.randn(100, 5).astype(np.float32)
+y = 2 * np.cos(X[:, 3]) + X[:, 0]**2 - 2
+
+# Initialize and fit model
+model = PySRRegressor(
+    niterations=50,
+    binary_operators=["+", "*"],
+    unary_operators=["cos", "exp"],
+)
+model.fit(X, y)
+
+print(model.equations_)
+```
+
+### Multi-layer Symbolic Regression (DeepPySR)
+
+`DeepPySR` allows for stacking multiple layers of symbolic regression to find more complex, hierarchical relationships.
+
+```python
+from deeppysr import DeepPySR
+import numpy as np
+
+X = np.random.randn(100, 5)
+y = np.cos(X[:, 0]) + X[:, 1]**2
+
+# Initialize DeepPySR with 2 layers
+model = DeepPySR(
+    max_layers=2,
+    niterations=10,
+    binary_operators=["+", "*"],
+    unary_operators=["cos", "exp"],
+)
+
+model.fit(X, y)
+print(model.sympy()) # View discovered multi-layer expressions
+
+### Choosing Accuracy vs. Simplicity
+
+You can use `pareto_lambda` and `pareto_r2_weight` to tune whether the algorithm favors more accurate (but complex) equations or simpler (but less accurate) ones.
+
+```python
+# Focus more on accuracy
+model_accurate = DeepPySR(
+    pareto_r2_weight=10.0,
+    pareto_lambda=0.0001
+)
+
+# Focus more on simplicity
+model_simple = DeepPySR(
+    pareto_r2_weight=1.0,
+    pareto_lambda=0.01
+)
+```
+
+# Visualize the discovered hierarchy
+model.plot("hierarchy.png")
+model.plot_circle("circle.png")
+```
+
+### Advanced Examples
+
+Explore the `examples/` and `demo/` directories for more advanced usage:
+
+- **`demo/demo_usage.py`**: Shows how to find hidden symbolic relationships in a 15-variable dataset using 4 layers.
+- **`demo/category_demo.py`**: Demonstrates using custom operators and symbolic conditions (like `Piecewise`) for categorical data.
+
+---
+
+## Julia Quickstart (DeepPySR.jl)
+
+Install in Julia with:
+
+```julia
+using Pkg
+Pkg.add("DeepPySR")
+```
+
+### MLJ Interface
+
+The easiest way to use DeepPySR.jl is with [MLJ](https://github.com/alan-turing-institute/MLJ.jl).
+
+```julia
+import DeepPySR: SRRegressor
+import MLJ: machine, fit!, predict, report
+
+# Dataset
+X = (a = rand(500), b = rand(500))
+y = @. 2 * cos(X.a * 23.5) - X.b ^ 2 + randn(500) * 1e-3
+
+model = SRRegressor(
+    niterations=50,
+    binary_operators=[+, -, *],
+    unary_operators=[cos],
+)
+
+mach = machine(model, X, y)
+fit!(mach)
+```
+
+---
 
 **Contents**:
 
-- [Quickstart](#quickstart)
+- [Python Quickstart](#python-quickstart-deeppysr)
+- [Julia Quickstart](#julia-quickstart-deeppysrjl)
   - [MLJ Interface](#mlj-interface)
   - [Low-Level Interface](#low-level-interface)
 - [Constructing expressions](#constructing-expressions)
@@ -65,50 +176,6 @@ acceleration is desired.
 - [Contributors ✨](#contributors-)
 - [Code structure](#code-structure)
 - [Search options](#search-options)
-
-## Quickstart
-
-Install in Julia with:
-
-```julia
-using Pkg
-Pkg.add("MyPySR")
-```
-
-### MLJ Interface
-
-The easiest way to use MyPySR.jl
-is with [MLJ](https://github.com/alan-turing-institute/MLJ.jl).
-Let's see an example:
-
-```julia
-import MyPySR: SRRegressor
-import MLJ: machine, fit!, predict, report
-
-# Dataset with two named features:
-X = (a = rand(500), b = rand(500))
-
-# and one target:
-y = @. 2 * cos(X.a * 23.5) - X.b ^ 2
-
-# with some noise:
-y = y .+ randn(500) .* 1e-3
-
-model = SRRegressor(
-    niterations=50,
-    binary_operators=[+, -, *],
-    unary_operators=[cos],
-)
-```
-
-Now, let's create and train this model
-on our data:
-
-```julia
-mach = machine(model, X, y)
-
-fit!(mach)
-```
 
 You will notice that expressions are printed
 using the column names of our table. If,
@@ -149,7 +216,7 @@ For a full list of options available to each regressor, see the [API page](https
 
 ### Low-Level Interface
 
-The heart of MyPySR.jl is the
+The heart of DeepPySR.jl is the
 `equation_search` function.
 This takes a 2D array and attempts
 to model a 1D array using analytic functional forms.
@@ -157,7 +224,7 @@ to model a 1D array using analytic functional forms.
 this assumes column-major input of shape [features, rows].
 
 ```julia
-import MyPySR: Options, equation_search
+import DeepPySR: Options, equation_search
 
 X = randn(2, 100)
 y = 2 * cos.(X[2, :]) + X[1, :] .^ 2 .- 2
@@ -178,7 +245,7 @@ You can view the resultant equations in the dominating Pareto front (best expres
 seen at each complexity) with:
 
 ```julia
-import MyPySR: calculate_pareto_frontier
+import DeepPySR: calculate_pareto_frontier
 
 dominating = calculate_pareto_frontier(hall_of_fame)
 ```
@@ -209,7 +276,7 @@ The `Expression` type wraps this and includes metadata about operators and varia
 You can manipulate and construct expressions directly. For example:
 
 ```julia
-using MyPySR: Options, Expression, Node
+using DeepPySR: Options, Expression, Node
 
 options = Options(;
     binary_operators=[+, -, *, /], unary_operators=[cos, exp, sin]
@@ -263,7 +330,7 @@ to [SymbolicUtils.jl](https://github.com/JuliaSymbolics/SymbolicUtils.jl)
 with the following function:
 
 ```julia
-import MyPySR: node_to_symbolic
+import DeepPySR: node_to_symbolic
 
 eqn = node_to_symbolic(dominating[end].tree)
 println(simplify(eqn*5 + 3))
@@ -272,7 +339,7 @@ println(simplify(eqn*5 + 3))
 We can also print out the full pareto frontier like so:
 
 ```julia
-import MyPySR: compute_complexity, string_tree
+import DeepPySR: compute_complexity, string_tree
 
 println("Complexity\tMSE\tEquation")
 
@@ -285,65 +352,10 @@ for member in dominating
 end
 ```
 
-## Contributors ✨
-
-We are eager to welcome new contributors!
-If you have an idea for a new feature, don't hesitate to share it on the [issues](https://github.com/MilesCranmer/MyPySR.jl/issues) page or [forums](https://github.com/MilesCranmer/PySR/discussions).
-
-<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
-<!-- prettier-ignore-start -->
-<!-- markdownlint-disable -->
-<table>
-  <tbody>
-    <tr>
-      <td align="center" valign="top" width="12.5%"><a href="https://www.linkedin.com/in/markkittisopikul/"><img src="https://avatars.githubusercontent.com/u/8062771?v=4?s=50" width="50px;" alt="Mark Kittisopikul"/><br /><sub><b>Mark Kittisopikul</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=mkitti" title="Code">💻</a> <a href="#ideas-mkitti" title="Ideas, planning, and feedback.">💡</a> <a href="#infra-mkitti" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#platform-mkitti" title="Packaging/porting to new platform">📦</a> <a href="#promotion-mkitti" title="Promotion">📣</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3Amkitti" title="Reviewed Pull Requests">👀</a> <a href="#tool-mkitti" title="Tools">🔧</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=mkitti" title="Tests">⚠️</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/tttc3"><img src="https://avatars.githubusercontent.com/u/97948946?v=4?s=50" width="50px;" alt="T Coxon"/><br /><sub><b>T Coxon</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3Atttc3" title="Bug reports">🐛</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=tttc3" title="Code">💻</a> <a href="#plugin-tttc3" title="Plugin/utility libraries">🔌</a> <a href="#ideas-tttc3" title="Ideas, planning, and feedback.">💡</a> <a href="#infra-tttc3" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#maintenance-tttc3" title="Maintenance">🚧</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3Atttc3" title="Reviewed Pull Requests">👀</a> <a href="#tool-tttc3" title="Tools">🔧</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=tttc3" title="Tests">⚠️</a> <a href="#userTesting-tttc3" title="User Testing">📓</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/DhananjayAshok"><img src="https://avatars.githubusercontent.com/u/46792537?v=4?s=50" width="50px;" alt="Dhananjay Ashok"/><br /><sub><b>Dhananjay Ashok</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=DhananjayAshok" title="Code">💻</a> <a href="#example-DhananjayAshok" title="Examples.">🌍</a> <a href="#ideas-DhananjayAshok" title="Ideas, planning, and feedback.">💡</a> <a href="#maintenance-DhananjayAshok" title="Maintenance">🚧</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=DhananjayAshok" title="Tests">⚠️</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://gitlab.com/johanbluecreek"><img src="https://avatars.githubusercontent.com/u/852554?v=4?s=50" width="50px;" alt="Johan Blåbäck"/><br /><sub><b>Johan Blåbäck</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3Ajohanbluecreek" title="Bug reports">🐛</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=johanbluecreek" title="Code">💻</a> <a href="#ideas-johanbluecreek" title="Ideas, planning, and feedback.">💡</a> <a href="#maintenance-johanbluecreek" title="Maintenance">🚧</a> <a href="#promotion-johanbluecreek" title="Promotion">📣</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3Ajohanbluecreek" title="Reviewed Pull Requests">👀</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=johanbluecreek" title="Tests">⚠️</a> <a href="#userTesting-johanbluecreek" title="User Testing">📓</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://mathopt.de/people/martensen/index.php"><img src="https://avatars.githubusercontent.com/u/20998300?v=4?s=50" width="50px;" alt="JuliusMartensen"/><br /><sub><b>JuliusMartensen</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3AAlCap23" title="Bug reports">🐛</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=AlCap23" title="Code">💻</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=AlCap23" title="Documentation">📖</a> <a href="#plugin-AlCap23" title="Plugin/utility libraries">🔌</a> <a href="#ideas-AlCap23" title="Ideas, planning, and feedback.">💡</a> <a href="#infra-AlCap23" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#maintenance-AlCap23" title="Maintenance">🚧</a> <a href="#platform-AlCap23" title="Packaging/porting to new platform">📦</a> <a href="#promotion-AlCap23" title="Promotion">📣</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3AAlCap23" title="Reviewed Pull Requests">👀</a> <a href="#tool-AlCap23" title="Tools">🔧</a> <a href="#userTesting-AlCap23" title="User Testing">📓</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/ngam"><img src="https://avatars.githubusercontent.com/u/67342040?v=4?s=50" width="50px;" alt="ngam"/><br /><sub><b>ngam</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=ngam" title="Code">💻</a> <a href="#infra-ngam" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#platform-ngam" title="Packaging/porting to new platform">📦</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3Angam" title="Reviewed Pull Requests">👀</a> <a href="#tool-ngam" title="Tools">🔧</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=ngam" title="Tests">⚠️</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/kazewong"><img src="https://avatars.githubusercontent.com/u/8803931?v=4?s=50" width="50px;" alt="Kaze Wong"/><br /><sub><b>Kaze Wong</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3Akazewong" title="Bug reports">🐛</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=kazewong" title="Code">💻</a> <a href="#ideas-kazewong" title="Ideas, planning, and feedback.">💡</a> <a href="#infra-kazewong" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#maintenance-kazewong" title="Maintenance">🚧</a> <a href="#promotion-kazewong" title="Promotion">📣</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3Akazewong" title="Reviewed Pull Requests">👀</a> <a href="#research-kazewong" title="Research">🔬</a> <a href="#userTesting-kazewong" title="User Testing">📓</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/ChrisRackauckas"><img src="https://avatars.githubusercontent.com/u/1814174?v=4?s=50" width="50px;" alt="Christopher Rackauckas"/><br /><sub><b>Christopher Rackauckas</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3AChrisRackauckas" title="Bug reports">🐛</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=ChrisRackauckas" title="Code">💻</a> <a href="#plugin-ChrisRackauckas" title="Plugin/utility libraries">🔌</a> <a href="#ideas-ChrisRackauckas" title="Ideas, planning, and feedback.">💡</a> <a href="#infra-ChrisRackauckas" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#promotion-ChrisRackauckas" title="Promotion">📣</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3AChrisRackauckas" title="Reviewed Pull Requests">👀</a> <a href="#research-ChrisRackauckas" title="Research">🔬</a> <a href="#tool-ChrisRackauckas" title="Tools">🔧</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=ChrisRackauckas" title="Tests">⚠️</a> <a href="#userTesting-ChrisRackauckas" title="User Testing">📓</a></td>
-    </tr>
-    <tr>
-      <td align="center" valign="top" width="12.5%"><a href="https://kidger.site/"><img src="https://avatars.githubusercontent.com/u/33688385?v=4?s=50" width="50px;" alt="Patrick Kidger"/><br /><sub><b>Patrick Kidger</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3Apatrick-kidger" title="Bug reports">🐛</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=patrick-kidger" title="Code">💻</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=patrick-kidger" title="Documentation">📖</a> <a href="#plugin-patrick-kidger" title="Plugin/utility libraries">🔌</a> <a href="#ideas-patrick-kidger" title="Ideas, planning, and feedback.">💡</a> <a href="#maintenance-patrick-kidger" title="Maintenance">🚧</a> <a href="#promotion-patrick-kidger" title="Promotion">📣</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3Apatrick-kidger" title="Reviewed Pull Requests">👀</a> <a href="#research-patrick-kidger" title="Research">🔬</a> <a href="#tool-patrick-kidger" title="Tools">🔧</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=patrick-kidger" title="Tests">⚠️</a> <a href="#userTesting-patrick-kidger" title="User Testing">📓</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/OkonSamuel"><img src="https://avatars.githubusercontent.com/u/39421418?v=4?s=50" width="50px;" alt="Okon Samuel"/><br /><sub><b>Okon Samuel</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3AOkonSamuel" title="Bug reports">🐛</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=OkonSamuel" title="Code">💻</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=OkonSamuel" title="Documentation">📖</a> <a href="#maintenance-OkonSamuel" title="Maintenance">🚧</a> <a href="#ideas-OkonSamuel" title="Ideas, planning, and feedback.">💡</a> <a href="#infra-OkonSamuel" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3AOkonSamuel" title="Reviewed Pull Requests">👀</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=OkonSamuel" title="Tests">⚠️</a> <a href="#userTesting-OkonSamuel" title="User Testing">📓</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/w2ll2am"><img src="https://avatars.githubusercontent.com/u/16038228?v=4?s=50" width="50px;" alt="William Booth-Clibborn"/><br /><sub><b>William Booth-Clibborn</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=w2ll2am" title="Code">💻</a> <a href="#example-w2ll2am" title="Examples.">🌍</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=w2ll2am" title="Documentation">📖</a> <a href="#userTesting-w2ll2am" title="User Testing">📓</a> <a href="#maintenance-w2ll2am" title="Maintenance">🚧</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3Aw2ll2am" title="Reviewed Pull Requests">👀</a> <a href="#tool-w2ll2am" title="Tools">🔧</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=w2ll2am" title="Tests">⚠️</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://pablo-lemos.github.io/"><img src="https://avatars.githubusercontent.com/u/38078898?v=4?s=50" width="50px;" alt="Pablo Lemos"/><br /><sub><b>Pablo Lemos</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3APablo-Lemos" title="Bug reports">🐛</a> <a href="#ideas-Pablo-Lemos" title="Ideas, planning, and feedback.">💡</a> <a href="#promotion-Pablo-Lemos" title="Promotion">📣</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3APablo-Lemos" title="Reviewed Pull Requests">👀</a> <a href="#research-Pablo-Lemos" title="Research">🔬</a> <a href="#userTesting-Pablo-Lemos" title="User Testing">📓</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/Moelf"><img src="https://avatars.githubusercontent.com/u/5306213?v=4?s=50" width="50px;" alt="Jerry Ling"/><br /><sub><b>Jerry Ling</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3AMoelf" title="Bug reports">🐛</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=Moelf" title="Code">💻</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=Moelf" title="Documentation">📖</a> <a href="#example-Moelf" title="Examples.">🌍</a> <a href="#ideas-Moelf" title="Ideas, planning, and feedback.">💡</a> <a href="#promotion-Moelf" title="Promotion">📣</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3AMoelf" title="Reviewed Pull Requests">👀</a> <a href="#userTesting-Moelf" title="User Testing">📓</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/CharFox1"><img src="https://avatars.githubusercontent.com/u/35052672?v=4?s=50" width="50px;" alt="Charles Fox"/><br /><sub><b>Charles Fox</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3ACharFox1" title="Bug reports">🐛</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=CharFox1" title="Code">💻</a> <a href="#ideas-CharFox1" title="Ideas, planning, and feedback.">💡</a> <a href="#maintenance-CharFox1" title="Maintenance">🚧</a> <a href="#promotion-CharFox1" title="Promotion">📣</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3ACharFox1" title="Reviewed Pull Requests">👀</a> <a href="#research-CharFox1" title="Research">🔬</a> <a href="#userTesting-CharFox1" title="User Testing">📓</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/johannbrehmer"><img src="https://avatars.githubusercontent.com/u/17068560?v=4?s=50" width="50px;" alt="Johann Brehmer"/><br /><sub><b>Johann Brehmer</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=johannbrehmer" title="Code">💻</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=johannbrehmer" title="Documentation">📖</a> <a href="#ideas-johannbrehmer" title="Ideas, planning, and feedback.">💡</a> <a href="#promotion-johannbrehmer" title="Promotion">📣</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3Ajohannbrehmer" title="Reviewed Pull Requests">👀</a> <a href="#research-johannbrehmer" title="Research">🔬</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=johannbrehmer" title="Tests">⚠️</a> <a href="#userTesting-johannbrehmer" title="User Testing">📓</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="http://www.cosmicmar.com/"><img src="https://avatars.githubusercontent.com/u/1510968?v=4?s=50" width="50px;" alt="Marius Millea"/><br /><sub><b>Marius Millea</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=marius311" title="Code">💻</a> <a href="#ideas-marius311" title="Ideas, planning, and feedback.">💡</a> <a href="#promotion-marius311" title="Promotion">📣</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3Amarius311" title="Reviewed Pull Requests">👀</a> <a href="#userTesting-marius311" title="User Testing">📓</a></td>
-    </tr>
-    <tr>
-      <td align="center" valign="top" width="12.5%"><a href="https://gitlab.com/cobac"><img src="https://avatars.githubusercontent.com/u/27872944?v=4?s=50" width="50px;" alt="Coba"/><br /><sub><b>Coba</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3Acobac" title="Bug reports">🐛</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=cobac" title="Code">💻</a> <a href="#ideas-cobac" title="Ideas, planning, and feedback.">💡</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3Acobac" title="Reviewed Pull Requests">👀</a> <a href="#userTesting-cobac" title="User Testing">📓</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/pitmonticone"><img src="https://avatars.githubusercontent.com/u/38562595?v=4?s=50" width="50px;" alt="Pietro Monticone"/><br /><sub><b>Pietro Monticone</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3Apitmonticone" title="Bug reports">🐛</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=pitmonticone" title="Documentation">📖</a> <a href="#ideas-pitmonticone" title="Ideas, planning, and feedback.">💡</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/sheevy"><img src="https://avatars.githubusercontent.com/u/1525683?v=4?s=50" width="50px;" alt="Mateusz Kubica"/><br /><sub><b>Mateusz Kubica</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=sheevy" title="Documentation">📖</a> <a href="#ideas-sheevy" title="Ideas, planning, and feedback.">💡</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://jaywadekar.github.io/"><img src="https://avatars.githubusercontent.com/u/5493388?v=4?s=50" width="50px;" alt="Jay Wadekar"/><br /><sub><b>Jay Wadekar</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3AJayWadekar" title="Bug reports">🐛</a> <a href="#ideas-JayWadekar" title="Ideas, planning, and feedback.">💡</a> <a href="#promotion-JayWadekar" title="Promotion">📣</a> <a href="#research-JayWadekar" title="Research">🔬</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/ablaom"><img src="https://avatars.githubusercontent.com/u/30517088?v=4?s=50" width="50px;" alt="Anthony Blaom, PhD"/><br /><sub><b>Anthony Blaom, PhD</b></sub></a><br /><a href="#infra-ablaom" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#ideas-ablaom" title="Ideas, planning, and feedback.">💡</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3Aablaom" title="Reviewed Pull Requests">👀</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/Jgmedina95"><img src="https://avatars.githubusercontent.com/u/97254349?v=4?s=50" width="50px;" alt="Jgmedina95"/><br /><sub><b>Jgmedina95</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3AJgmedina95" title="Bug reports">🐛</a> <a href="#ideas-Jgmedina95" title="Ideas, planning, and feedback.">💡</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3AJgmedina95" title="Reviewed Pull Requests">👀</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/mcabbott"><img src="https://avatars.githubusercontent.com/u/32575566?v=4?s=50" width="50px;" alt="Michael Abbott"/><br /><sub><b>Michael Abbott</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=mcabbott" title="Code">💻</a> <a href="#ideas-mcabbott" title="Ideas, planning, and feedback.">💡</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3Amcabbott" title="Reviewed Pull Requests">👀</a> <a href="#tool-mcabbott" title="Tools">🔧</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/oscardssmith"><img src="https://avatars.githubusercontent.com/u/11729272?v=4?s=50" width="50px;" alt="Oscar Smith"/><br /><sub><b>Oscar Smith</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=oscardssmith" title="Code">💻</a> <a href="#ideas-oscardssmith" title="Ideas, planning, and feedback.">💡</a></td>
-    </tr>
-    <tr>
-      <td align="center" valign="top" width="12.5%"><a href="https://ericphanson.com/"><img src="https://avatars.githubusercontent.com/u/5846501?v=4?s=50" width="50px;" alt="Eric Hanson"/><br /><sub><b>Eric Hanson</b></sub></a><br /><a href="#ideas-ericphanson" title="Ideas, planning, and feedback.">💡</a> <a href="#promotion-ericphanson" title="Promotion">📣</a> <a href="#userTesting-ericphanson" title="User Testing">📓</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/henriquebecker91"><img src="https://avatars.githubusercontent.com/u/14113435?v=4?s=50" width="50px;" alt="Henrique Becker"/><br /><sub><b>Henrique Becker</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=henriquebecker91" title="Code">💻</a> <a href="#ideas-henriquebecker91" title="Ideas, planning, and feedback.">💡</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/pulls?q=is%3Apr+reviewed-by%3Ahenriquebecker91" title="Reviewed Pull Requests">👀</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/qwertyjl"><img src="https://avatars.githubusercontent.com/u/110912592?v=4?s=50" width="50px;" alt="qwertyjl"/><br /><sub><b>qwertyjl</b></sub></a><br /><a href="https://github.com/MilesCranmer/MyPySR.jl/issues?q=author%3Aqwertyjl" title="Bug reports">🐛</a> <a href="https://github.com/MilesCranmer/MyPySR.jl/commits?author=qwertyjl" title="Documentation">📖</a> <a href="#ideas-qwertyjl" title="Ideas, planning, and feedback.">💡</a> <a href="#userTesting-qwertyjl" title="User Testing">📓</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://huijzer.xyz/"><img src="https://avatars.githubusercontent.com/u/20724914?v=4?s=50" width="50px;" alt="Rik Huijzer"/><br /><sub><b>Rik Huijzer</b></sub></a><br /><a href="#ideas-rikhuijzer" title="Ideas, planning, and feedback.">💡</a> <a href="#infra-rikhuijzer" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/GCaptainNemo"><img src="https://avatars.githubusercontent.com/u/43086239?v=4?s=50" width="50px;" alt="Hongyu Wang"/><br /><sub><b>Hongyu Wang</b></sub></a><br /><a href="#ideas-GCaptainNemo" title="Ideas, planning, and feedback.">💡</a> <a href="#promotion-GCaptainNemo" title="Promotion">📣</a> <a href="#research-GCaptainNemo" title="Research">🔬</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://sauravmaheshkar.github.io/"><img src="https://avatars.githubusercontent.com/u/61241031?v=4?s=50" width="50px;" alt="Saurav Maheshkar"/><br /><sub><b>Saurav Maheshkar</b></sub></a><br /><a href="#tool-SauravMaheshkar" title="Tools">🔧</a></td>
-    </tr>
-  </tbody>
-</table>
-
-<!-- markdownlint-restore -->
-<!-- prettier-ignore-end -->
-
-<!-- ALL-CONTRIBUTORS-LIST:END -->
 
 ## Code structure
 
-MyPySR.jl is organized roughly as follows.
+DeepPySR.jl is organized roughly as follows.
 Rounded rectangles indicate objects, and rectangles indicate functions.
 
 > (if you can't see this diagram being rendered, try pasting it into [mermaid-js.github.io/mermaid-live-editor](https://mermaid-js.github.io/mermaid-live-editor))
@@ -395,9 +407,9 @@ stateDiagram-v2
     AdaptiveParsimony --> RegularizedEvolution
     AdaptiveParsimony --> SearchUtils
     AdaptiveParsimony --> SingleIteration
-    AdaptiveParsimony --> MyPySR
+    AdaptiveParsimony --> DeepPySR
     CheckConstraints --> Mutate
-    CheckConstraints --> MyPySR
+    CheckConstraints --> DeepPySR
     Complexity --> CheckConstraints
     Complexity --> HallOfFame
     Complexity --> LossFunctions
@@ -407,7 +419,7 @@ stateDiagram-v2
     Complexity --> Population
     Complexity --> SearchUtils
     Complexity --> SingleIteration
-    Complexity --> MyPySR
+    Complexity --> DeepPySR
     ConstantOptimization --> ExpressionBuilder
     ConstantOptimization --> Mutate
     ConstantOptimization --> SingleIteration
@@ -431,20 +443,20 @@ stateDiagram-v2
     Core --> RegularizedEvolution
     Core --> SearchUtils
     Core --> SingleIteration
-    Core --> MyPySR
+    Core --> DeepPySR
     Dataset --> Core
     DimensionalAnalysis --> LossFunctions
-    ExpressionBuilder --> MyPySR
+    ExpressionBuilder --> DeepPySR
     HallOfFame --> ExpressionBuilder
     HallOfFame --> MLJInterface
     HallOfFame --> SearchUtils
     HallOfFame --> SingleIteration
-    HallOfFame --> MyPySR
+    HallOfFame --> DeepPySR
     HallOfFame --> deprecates
     InterfaceDynamicExpressions --> ExpressionBuilder
     InterfaceDynamicExpressions --> HallOfFame
     InterfaceDynamicExpressions --> LossFunctions
-    InterfaceDynamicExpressions --> MyPySR
+    InterfaceDynamicExpressions --> DeepPySR
     InterfaceDynamicQuantities --> Dataset
     InterfaceDynamicQuantities --> MLJInterface
     LossFunctions --> ConstantOptimization
@@ -454,14 +466,14 @@ stateDiagram-v2
     LossFunctions --> PopMember
     LossFunctions --> Population
     LossFunctions --> SingleIteration
-    LossFunctions --> MyPySR
-    MLJInterface --> MyPySR
-    Migration --> MyPySR
+    LossFunctions --> DeepPySR
+    MLJInterface --> DeepPySR
+    Migration --> DeepPySR
     Mutate --> RegularizedEvolution
     MutationFunctions --> ExpressionBuilder
     MutationFunctions --> Mutate
     MutationFunctions --> Population
-    MutationFunctions --> MyPySR
+    MutationFunctions --> DeepPySR
     MutationFunctions --> deprecates
     MutationWeights --> Core
     MutationWeights --> Options
@@ -480,25 +492,25 @@ stateDiagram-v2
     PopMember --> Population
     PopMember --> SearchUtils
     PopMember --> SingleIteration
-    PopMember --> MyPySR
+    PopMember --> DeepPySR
     Population --> ExpressionBuilder
     Population --> Migration
     Population --> RegularizedEvolution
     Population --> SearchUtils
     Population --> SingleIteration
-    Population --> MyPySR
+    Population --> DeepPySR
     ProgramConstants --> Core
     ProgramConstants --> Dataset
     ProgramConstants --> Operators
     ProgressBars --> SearchUtils
-    ProgressBars --> MyPySR
+    ProgressBars --> DeepPySR
     Recorder --> Mutate
     Recorder --> RegularizedEvolution
     Recorder --> SingleIteration
-    Recorder --> MyPySR
+    Recorder --> DeepPySR
     RegularizedEvolution --> SingleIteration
-    SearchUtils --> MyPySR
-    SingleIteration --> MyPySR
+    SearchUtils --> DeepPySR
+    SingleIteration --> DeepPySR
     Utils --> ConstantOptimization
     Utils --> Dataset
     Utils --> DimensionalAnalysis
@@ -513,7 +525,7 @@ stateDiagram-v2
     Utils --> RegularizedEvolution
     Utils --> SearchUtils
     Utils --> SingleIteration
-    Utils --> MyPySR
+    Utils --> DeepPySR
 ```
 
 Bash command to generate dependency structure from `src` directory (requires `vim-stream`):

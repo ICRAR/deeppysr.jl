@@ -1,5 +1,5 @@
 @testitem "Basic @template_spec macro functionality" begin
-    using MyPySR
+    using DeepPySR
     using DynamicExpressions: OperatorEnum, Node
 
     # Test basic parameter/expression handling
@@ -37,8 +37,8 @@
 end
 
 @testitem "Template macro error handling" begin
-    using MyPySR
-    using MyPySR.TemplateExpressionMacroModule: template_spec
+    using DeepPySR
+    using DeepPySR.TemplateExpressionMacroModule: template_spec
 
     # Test missing expressions
     @test_throws(
@@ -88,7 +88,7 @@ end
 end
 
 @testitem "Template macro with complex structure" begin
-    using MyPySR
+    using DeepPySR
     using DynamicExpressions: OperatorEnum, Node
     using Test
 
@@ -124,7 +124,7 @@ end
 end
 
 @testitem "Template macro without parameters" begin
-    using MyPySR
+    using DeepPySR
     using DynamicExpressions: OperatorEnum, Node
 
     # Test template without parameters
@@ -156,8 +156,8 @@ end
 end
 
 @testitem "Template macro additional error handling" begin
-    using MyPySR
-    using MyPySR.TemplateExpressionMacroModule: template_spec
+    using DeepPySR
+    using DeepPySR.TemplateExpressionMacroModule: template_spec
 
     # Test setting parameters keyword twice
     @test_throws(
@@ -190,7 +190,7 @@ end
 end
 
 @testitem "Template macro with num_features parameter" begin
-    using MyPySR
+    using DeepPySR
     using DynamicExpressions: OperatorEnum, Node
 
     # Test template with num_features

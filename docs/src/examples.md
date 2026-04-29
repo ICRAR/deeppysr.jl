@@ -1,7 +1,7 @@
 # Toy Examples with Code
 
 ```julia
-using MyPySR
+using DeepPySR
 using MLJ
 ```
 
@@ -112,7 +112,7 @@ scatter(y[1, :], ypred[1, :], xlabel="Truth", ylabel="Prediction")
 
 ## 5. Other types
 
-MyPySR.jl can handle most numeric types you wish to use.
+DeepPySR.jl can handle most numeric types you wish to use.
 For example, passing a `Float32` array will result in the search using
 32-bit precision everywhere in the codebase:
 
@@ -164,7 +164,7 @@ First, let's make some data on Newton's law of gravitation:
 
 ```julia
 using DynamicQuantities
-using MyPySR
+using DeepPySR
 
 M = (rand(100) .+ 0.1) .* Constants.M_sun
 m = 100 .* (rand(100) .+ 0.1) .* u"kg"
@@ -230,10 +230,10 @@ Note that you can also search for dimensionless units by settings
 
 ## 7. Working with Expressions
 
-Expressions in `MyPySR.jl` are represented using the `Expression{T,Node{T},...}` type, which provides a more robust way to combine structure, operators, and constraints. Here's an example:
+Expressions in `DeepPySR.jl` are represented using the `Expression{T,Node{T},...}` type, which provides a more robust way to combine structure, operators, and constraints. Here's an example:
 
 ```julia
-using MyPySR
+using DeepPySR
 
 # Define options with operators and structure
 options = Options(
@@ -277,7 +277,7 @@ In this example, we'll create expressions that constrain the functional form in 
 First, let's set up our basic configuration:
 
 ```julia
-using MyPySR
+using DeepPySR
 using Random: rand, MersenneTwister
 using MLJBase: machine, fit!, report
 ```
@@ -379,7 +379,7 @@ Be sure to also check out the [Parametric Template Expressions example](examples
 You can track the progress of symbolic regression searches using TensorBoard or other logging backends. Here's an example using `TensorBoardLogger` and wrapping it with [`SRLogger`](@ref):
 
 ```julia
-using MyPySR
+using DeepPySR
 using TensorBoardLogger
 using MLJ
 
@@ -413,13 +413,13 @@ of the search performance.
 
 ## 10. Using Differential Operators
 
-`MyPySR.jl` supports differential operators via [`DynamicDiff.jl`](https://github.com/MilesCranmer/DynamicDiff.jl), allowing you to include derivatives directly within template expressions.
+`DeepPySR.jl` supports differential operators via [`DynamicDiff.jl`](https://github.com/MilesCranmer/DynamicDiff.jl), allowing you to include derivatives directly within template expressions.
 Here is an example where we discover the integral of $\frac{1}{x^2 \sqrt{x^2 - 1}}$ in the range $x > 1$.
 
 First, let's generate some data for the integrand:
 
 ```julia
-using MyPySR
+using DeepPySR
 using Random
 
 rng = MersenneTwister(42)
@@ -430,7 +430,7 @@ y = @. 1 / (x^2 * sqrt(x^2 - 1))  # Values of the integrand
 Now, define the template for the derivative operator:
 
 ```julia
-using MyPySR: D
+using DeepPySR: D
 
 expression_spec = @template_spec(expressions=(f,)) do x
     D(f, 1)(x)
@@ -477,7 +477,7 @@ In this example, let's look for the following function:
 ```
 
 ```julia
-using MyPySR, MLJ
+using DeepPySR, MLJ
 
 X = randn(Float32, 6, 2048)
 y = @. sin(X[1, :] * X[2, :] + 0.1f0) + cos(X[3, :]) * X[4, :] + X[5, :] / (X[6, :] * X[6, :] + 1)
@@ -518,7 +518,7 @@ This operator allows you to declare arbitrary arities by passing them in a `arit
 Here's an example using a ternary conditional operator:
 
 ```julia
-using MyPySR, MLJ
+using DeepPySR, MLJ
 
 scalar_ifelse(a, b, c) = a > 0 ? b : c
 
@@ -541,7 +541,7 @@ This sort of piecewise logic might be difficult to express with only binary oper
 
 ## 13. Additional features
 
-For the many other features available in MyPySR.jl,
+For the many other features available in DeepPySR.jl,
 check out the API page for `Options`. You might also find it useful
 to browse the documentation for the Python frontend
 [PySR](http://astroautomata.com/PySR), which has additional documentation.

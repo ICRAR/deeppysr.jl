@@ -124,7 +124,7 @@ end
 """
     AbstractOptions
 
-An abstract type that stores all search hyperparameters for MyPySR.jl.
+An abstract type that stores all search hyperparameters for DeepPySR.jl.
 The standard implementation is [`Options`](@ref).
 
 You may wish to create a new subtypes of `AbstractOptions` to override certain functions
@@ -142,7 +142,7 @@ end
 we can create a combined options type that forwards properties to each corresponding type:
 
 ```julia
-struct MyOptions{O<:MyPySR.Options} <: MyPySR.AbstractOptions
+struct MyOptions{O<:DeepPySR.Options} <: DeepPySR.AbstractOptions
     new_options::MyNewOptions
     sr_options::O
 end
@@ -153,7 +153,7 @@ function MyOptions(; kws...)
     new_options_keys = filter(k -> k in NEW_OPTIONS_KEYS, keys(kws))
     new_options = MyNewOptions(; NamedTuple(new_options_keys .=> Tuple(kws[k] for k in new_options_keys))...)
     sr_options_keys = filter(k -> !(k in NEW_OPTIONS_KEYS), keys(kws))
-    sr_options = MyPySR.Options(; NamedTuple(sr_options_keys .=> Tuple(kws[k] for k in sr_options_keys))...)
+    sr_options = DeepPySR.Options(; NamedTuple(sr_options_keys .=> Tuple(kws[k] for k in sr_options_keys))...)
     return MyOptions(new_options, sr_options)
 end
 
@@ -166,11 +166,11 @@ function Base.getproperty(options::MyOptions, k::Symbol)
     end
 end
 
-Base.propertynames(options::MyOptions) = (NEW_OPTIONS_KEYS..., fieldnames(MyPySR.Options)...)
+Base.propertynames(options::MyOptions) = (NEW_OPTIONS_KEYS..., fieldnames(DeepPySR.Options)...)
 ```
 
 which would let you access `a` and `b` from `MyOptions` objects, as well as making
-all properties of `Options` available for internal methods in MyPySR.jl
+all properties of `Options` available for internal methods in DeepPySR.jl
 """
 abstract type AbstractOptions end
 

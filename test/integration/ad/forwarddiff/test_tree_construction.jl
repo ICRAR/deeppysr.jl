@@ -1,8 +1,8 @@
 @testitem "Test tree construction with AD" begin
-    using MyPySR
+    using DeepPySR
     using Random
     using Compat: Fix
-    using MyPySR: eval_loss, eval_cost, Dataset
+    using DeepPySR: eval_loss, eval_cost, Dataset
     using ForwardDiff
     include(joinpath(@__DIR__, "..", "..", "..", "test_params.jl"))
 

@@ -1,6 +1,6 @@
 """
 Note that ParametricExpression is defined within DynamicExpressions.jl,
-this file just adds custom behavior for MyPySR.jl, where needed.
+this file just adds custom behavior for DeepPySR.jl, where needed.
 """
 module ParametricExpressionModule
 

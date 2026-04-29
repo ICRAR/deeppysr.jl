@@ -1,7 +1,7 @@
 import sys
 import os
 import numpy as np
-from pypysr import PySRRegressor
+from deeppysr import PySRRegressor
 
 def main():
     # Create some data

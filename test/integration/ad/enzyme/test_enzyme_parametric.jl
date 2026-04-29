@@ -1,6 +1,6 @@
 @testitem "Test Enzyme derivatives of parametric expression" begin
-    using MyPySR
-    using MyPySR.ConstantOptimizationModule: specialized_options
+    using DeepPySR
+    using DeepPySR.ConstantOptimizationModule: specialized_options
     using DynamicExpressions
     using Random: MersenneTwister
     using DifferentiationInterface: AutoZygote

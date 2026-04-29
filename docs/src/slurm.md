@@ -1,6 +1,6 @@
-# Using MyPySR.jl on a Cluster
+# Using DeepPySR.jl on a Cluster
 
-Here, we look at how to run MyPySR.jl efficiently on an HPC cluster managed by Slurm.
+Here, we look at how to run DeepPySR.jl efficiently on an HPC cluster managed by Slurm.
 Both methods utilize [`SlurmClusterManager.jl`](https://github.com/JuliaParallel/SlurmClusterManager.jl),
 which extends Distributed.jl (part of the Julia standard library) to spread out
 worker processes across a slurm allocation.
@@ -16,7 +16,7 @@ which will be used to add worker processes to the cluster.
 ```julia
 # script.jl
 
-using MyPySR
+using DeepPySR
 
 using Distributed: addprocs
 using SlurmClusterManager: SlurmManager
@@ -111,7 +111,7 @@ The more common technique is to create a batch script,
 which you can then submit to the cluster.
 
 Let's say we want to create a batch script
-on partition `gen`, and allocate 128 MyPySR workers.
+on partition `gen`, and allocate 128 DeepPySR workers.
 For each worker, we'll assign 1 CPU core.
 Let's also say that we'll run this job for up to 1 day.
 
@@ -145,7 +145,7 @@ of functions are passed to each worker), you can pass
 a list of processes directly to the `SRRegressor` constructor.
 
 ```julia
-using MyPySR
+using DeepPySR
 
 using Distributed: addprocs, @everywhere
 using SlurmClusterManager: SlurmManager

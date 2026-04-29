@@ -1,5 +1,5 @@
 import numpy as np
-from pypysr import PySRRegressor
+from deeppysr import PySRRegressor
 
 def test_multitarget():
     # Create a simple multi-target dataset

@@ -1,5 +1,5 @@
 using BenchmarkTools
-using MyPySR
+using DeepPySR
 
 nfeatures = 3
 X = randn(nfeatures, 200)

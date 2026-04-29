@@ -4,7 +4,7 @@
     #=
     # Parametrized Template Expressions
 
-    Template expressions in MyPySR.jl can include parametric forms - expressions with tunable constants
+    Template expressions in DeepPySR.jl can include parametric forms - expressions with tunable constants
     that are optimized during the search. This can even include class-specific parameters that vary by category.
 
     In this tutorial, we'll demonstrate how to use parametric template expressions to learn a model where:
@@ -15,7 +15,7 @@
 
     =#
 
-    using MyPySR
+    using DeepPySR
     using Random: MersenneTwister, randn, rand
     using MLJBase: machine, fit!, predict, report
 

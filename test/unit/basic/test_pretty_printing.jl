@@ -1,5 +1,5 @@
 @testitem "pretty print member" begin
-    using MyPySR
+    using DeepPySR
 
     options = Options(; binary_operators=[+, ^])
 
@@ -24,9 +24,9 @@
 end
 
 @testitem "pretty print hall of fame" begin
-    using MyPySR
-    using MyPySR: embed_metadata
-    using MyPySR.CoreModule: safe_pow
+    using DeepPySR
+    using DeepPySR: embed_metadata
+    using DeepPySR.CoreModule: safe_pow
 
     options = Options(; binary_operators=[+, safe_pow], maxsize=7)
 
@@ -69,7 +69,7 @@ end
 end
 
 @testitem "pretty print expression" begin
-    using MyPySR
+    using DeepPySR
     using Suppressor: @capture_out
 
     options = Options(; binary_operators=[+, -, *, /], unary_operators=[cos])
@@ -107,8 +107,8 @@ end
 end
 
 @testitem "printing utilities" begin
-    using MyPySR.UtilsModule: split_string
-    using MyPySR.HallOfFameModule: wrap_equation_string
+    using DeepPySR.UtilsModule: split_string
+    using DeepPySR.HallOfFameModule: wrap_equation_string
 
     @test split_string("abc\ndefg", 3) == ["abc", "\nde", "fg"]
 
@@ -140,8 +140,8 @@ F_d = (-...
 end
 
 @testitem "pretty print vs serialization for comparison operators" begin
-    using MyPySR
-    using MyPySR: greater, greater_equal, string_tree
+    using DeepPySR
+    using DeepPySR: greater, greater_equal, string_tree
 
     options = Options(; binary_operators=[greater, greater_equal])
     x1 = Expression(Node(; feature=1); operators=options.operators)

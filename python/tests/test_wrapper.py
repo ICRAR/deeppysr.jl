@@ -1,5 +1,5 @@
 import pytest
-from pypysr import PySRRegressor
+from deeppysr import PySRRegressor
 
 
 def test_init_with_dict_positional():
@@ -47,7 +47,7 @@ def test_warm_start_default_false():
 
 def test_template_spec_exists():
     # ensure the wrapper class is importable and can be constructed with simple args
-    from pypysr import TemplateExpressionSpec, TemplateStructure
+    from deeppysr import TemplateExpressionSpec, TemplateStructure
     
     # Simple check that the classes exist and are what we expect
     assert issubclass(PySRRegressor, object)

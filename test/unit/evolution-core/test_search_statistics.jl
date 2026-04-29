@@ -1,6 +1,6 @@
 @testitem "Test RunningSearchStatistics" begin
-    using MyPySR
-    using MyPySR.AdaptiveParsimonyModule:
+    using DeepPySR
+    using DeepPySR.AdaptiveParsimonyModule:
         RunningSearchStatistics, update_frequencies!, move_window!, normalize_frequencies!
     using Random
 

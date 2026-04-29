@@ -2,7 +2,7 @@
     include("../examples/template_expression.jl")
 end
 @testitem "Test ComposableExpression" begin
-    using MyPySR: ComposableExpression, Node
+    using DeepPySR: ComposableExpression, Node
     using DynamicExpressions: OperatorEnum
 
     operators = OperatorEnum(; binary_operators=(+, *, /, -), unary_operators=(sin, cos))
@@ -15,7 +15,7 @@ end
 end
 
 @testitem "Test interface for ComposableExpression" begin
-    using MyPySR: ComposableExpression
+    using DeepPySR: ComposableExpression
     using DynamicExpressions.InterfacesModule: Interfaces, ExpressionInterface
     using DynamicExpressions: OperatorEnum
 
@@ -34,8 +34,8 @@ end
 end
 
 @testitem "Cover other operators" begin
-    using MyPySR
-    using MyPySR: ComposableExpression, Node
+    using DeepPySR
+    using DeepPySR: ComposableExpression, Node
     using DynamicExpressions: OperatorEnum
 
     operators = OperatorEnum(; binary_operators=(>, >=, <, <=))
@@ -56,8 +56,8 @@ end
 end
 
 @testitem "Test error handling" begin
-    using MyPySR
-    using MyPySR: ComposableExpression, Node, ValidVector
+    using DeepPySR
+    using DeepPySR: ComposableExpression, Node, ValidVector
     using DynamicExpressions: OperatorEnum
 
     operators = OperatorEnum(; binary_operators=(+, *, /, -), unary_operators=(sin, cos))
@@ -109,7 +109,7 @@ end
 end
 
 @testitem "Test validity propagation with NaN" begin
-    using MyPySR: ComposableExpression, Node, ValidVector
+    using DeepPySR: ComposableExpression, Node, ValidVector
     using DynamicExpressions: OperatorEnum
 
     operators = OperatorEnum(; binary_operators=(+, *, /, -), unary_operators=(sin, cos))
@@ -131,8 +131,8 @@ end
 end
 
 @testitem "ValidVector helpful error messages" begin
-    using MyPySR
-    using MyPySR: ValidVector, ValidVectorMixError, ValidVectorAccessError
+    using DeepPySR
+    using DeepPySR: ValidVector, ValidVectorMixError, ValidVectorAccessError
 
     vv = ValidVector([1.0, 2.0], true)
     v = [3.0, 4.0]
@@ -168,7 +168,7 @@ end
 end
 
 @testitem "Test Number inputs" begin
-    using MyPySR: ComposableExpression, Node, ValidVector
+    using DeepPySR: ComposableExpression, Node, ValidVector
     using DynamicExpressions: OperatorEnum
 
     operators = OperatorEnum(; binary_operators=(+, *))
@@ -184,8 +184,8 @@ end
 end
 
 @testitem "ValidVector operations with Union{} return type" begin
-    using MyPySR: ValidVector
-    using MyPySR.ComposableExpressionModule: apply_operator, _match_eltype
+    using DeepPySR: ValidVector
+    using DeepPySR.ComposableExpressionModule: apply_operator, _match_eltype
 
     error_op(::Any, ::Any) = error("This should cause Union{} inference")
 

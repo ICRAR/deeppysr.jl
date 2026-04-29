@@ -1,5 +1,5 @@
 @testitem "Test deprecated options" begin
-    using MyPySR
+    using DeepPySR
 
     # Deprecated kwargs should still work:
     options = Options(;
@@ -24,7 +24,7 @@
     options = Options()
     tree = Node(; val=1.0)
 
-    using MyPySR: score_func, eval_cost
+    using DeepPySR: score_func, eval_cost
 
     @test_deprecated score_func(dataset, tree, options) == eval_cost(dataset, tree, options)
 

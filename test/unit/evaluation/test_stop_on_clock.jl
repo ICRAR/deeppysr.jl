@@ -1,5 +1,5 @@
 @testitem "Testing whether we can stop based on clock time." begin
-    using MyPySR
+    using DeepPySR
     using Random
     using Distributed: rmprocs
     include(joinpath(@__DIR__, "..", "..", "test_params.jl"))

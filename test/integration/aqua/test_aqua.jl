@@ -1,8 +1,8 @@
 @testitem "Aqua quality checks" begin
-    using MyPySR
+    using DeepPySR
     using Aqua
 
-    Aqua.test_all(MyPySR; ambiguities=false)
+    Aqua.test_all(DeepPySR; ambiguities=false)
 
-    Aqua.test_ambiguities(MyPySR)
+    Aqua.test_ambiguities(DeepPySR)
 end

@@ -1,4 +1,4 @@
-using MyPySR: L2DistLoss, MutationWeights
+using DeepPySR: L2DistLoss, MutationWeights
 using DynamicExpressions.OperatorEnumConstructionModule: empty_all_globals!
 using Optim: Optim
 using LineSearches: LineSearches

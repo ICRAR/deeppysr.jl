@@ -1,5 +1,5 @@
 @testitem "loss_scale parameter validation" begin
-    using MyPySR
+    using DeepPySR
 
     # Test Options constructor assertion
     @test_throws AssertionError Options(loss_scale=:invalid)
@@ -13,7 +13,7 @@
 end
 
 @testitem "loss_scale score computation" begin
-    using MyPySR.HallOfFameModule:
+    using DeepPySR.HallOfFameModule:
         compute_direct_score, compute_zero_centered_score
 
     @test compute_direct_score(0.5, 1.0, 1.0) ≈ 0.5
@@ -25,8 +25,8 @@ end
 end
 
 @testitem "loss_scale in choose_best" begin
-    using MyPySR
-    using MyPySR.MLJInterfaceModule: choose_best
+    using DeepPySR
+    using DeepPySR.MLJInterfaceModule: choose_best
 
     # Test data
     trees = [1, 2, 3, 4]  # Placeholder, not used in function
@@ -58,7 +58,7 @@ end
 end
 
 @testitem "loss_scale in pareto_volume" begin
-    using MyPySR.LoggingModule: pareto_volume
+    using DeepPySR.LoggingModule: pareto_volume
 
     # Test data
     test_losses = [0.5, 0.3, 0.2]
@@ -74,8 +74,8 @@ end
 end
 
 @testitem "loss_scale in MLJ interface" begin
-    using MyPySR
-    using MyPySR: get_options
+    using DeepPySR
+    using DeepPySR: get_options
 
     # Test MLJ interface supports loss_scale parameter
     model_log = SRRegressor(; loss_scale=:log)
@@ -91,10 +91,10 @@ end
 end
 
 @testitem "loss_scale error handling" begin
-    using MyPySR
-    using MyPySR.CoreModule: Dataset
-    using MyPySR.HallOfFameModule: format_hall_of_fame
-    using MyPySR.PopMemberModule: PopMember
+    using DeepPySR
+    using DeepPySR.CoreModule: Dataset
+    using DeepPySR.HallOfFameModule: format_hall_of_fame
+    using DeepPySR.PopMemberModule: PopMember
     using DynamicExpressions: Node
 
     # Create test dataset
@@ -132,9 +132,9 @@ end
 end
 
 @testitem "string_dominating_pareto_curve header display" begin
-    using MyPySR
-    using MyPySR.HallOfFameModule: HallOfFame, string_dominating_pareto_curve
-    using MyPySR.CoreModule: Dataset
+    using DeepPySR
+    using DeepPySR.HallOfFameModule: HallOfFame, string_dominating_pareto_curve
+    using DeepPySR.CoreModule: Dataset
     using DynamicExpressions: Node, Expression
 
     # Create simple test dataset

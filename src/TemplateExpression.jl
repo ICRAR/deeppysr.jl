@@ -285,7 +285,7 @@ st_expr = TemplateExpression(
 )
 ```
 
-When fitting a model in MyPySR.jl, you can provide
+When fitting a model in DeepPySR.jl, you can provide
 `expression_spec=TemplateExpressionSpec(; structure=TemplateStructure(...))`
 as an option. The `variable_constraints` will constraint `f` to only have access to `x1` and `x2`,
 and `g` to only have access to `x3`.

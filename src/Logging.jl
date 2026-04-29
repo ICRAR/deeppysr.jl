@@ -61,10 +61,10 @@ end
 """
     logging_callback!(logger::AbstractSRLogger; kws...)
 
-Default logging callback for MyPySR.
+Default logging callback for DeepPySR.
 
 To override the default logging behavior, create a new type `MyLogger <: AbstractSRLogger`
-and define a method for `MyPySR.logging_callback`.
+and define a method for `DeepPySR.logging_callback`.
 """
 function logging_callback!(
     logger::AbstractSRLogger;

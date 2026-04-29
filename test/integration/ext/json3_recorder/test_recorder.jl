@@ -1,6 +1,6 @@
 @testitem "Test JSON3 recorder" begin
-    using MyPySR
-    using MyPySR.UtilsModule: recursive_merge
+    using DeepPySR
+    using DeepPySR.UtilsModule: recursive_merge
     using JSON3
     include(joinpath(@__DIR__, "..", "..", "..", "test_params.jl"))
 
@@ -9,7 +9,7 @@
     X = 2 .* randn(Float32, 2, 1000)
     y = 3 * cos.(X[2, :]) + X[1, :] .^ 2 .- 2
 
-    options = MyPySR.Options(;
+    options = DeepPySR.Options(;
         binary_operators=(+, *, /, -),
         unary_operators=(cos,),
         use_recorder=true,

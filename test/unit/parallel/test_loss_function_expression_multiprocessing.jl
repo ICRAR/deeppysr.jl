@@ -1,6 +1,6 @@
 @testitem "Testing whether we can move loss function expression to workers." begin
-    using MyPySR
-    using MyPySR: compute_complexity
+    using DeepPySR
+    using DeepPySR: compute_complexity
     using Test
 
     defs = quote
@@ -21,7 +21,7 @@
 
     # This is needed as workers are initialized in `Core.Main`!
     if (@__MODULE__) != Core.Main
-        Core.eval(Core.Main, :(using MyPySR))
+        Core.eval(Core.Main, :(using DeepPySR))
         Core.eval(Core.Main, defs)
         eval(:(using Main: early_stop, expression_spec, my_loss_expression))
     else
@@ -31,7 +31,7 @@
     X = randn(Float32, 5, 100)
     y = @. 2 * cos(X[4, :])
 
-    options = MyPySR.Options(;
+    options = DeepPySR.Options(;
         binary_operators=[*, +],
         unary_operators=[cos],
         early_stop_condition=early_stop,

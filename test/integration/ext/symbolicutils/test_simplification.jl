@@ -1,6 +1,6 @@
 @testitem "Test simplification" begin
     include(joinpath(@__DIR__, "..", "..", "..", "test_params.jl"))
-    using MyPySR, Test
+    using DeepPySR, Test
     using SymbolicUtils: simplify, Symbolic
     using DynamicExpressions.OperatorEnumConstructionModule: empty_all_globals!
     #! format: off

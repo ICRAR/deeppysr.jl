@@ -1,9 +1,9 @@
-using MyPySR
+using DeepPySR
 
 X = randn(Float32, 5, 100)
 y = 2 * cos.(X[4, :]) + X[1, :] .^ 2 .- 2
 
-options = MyPySR.Options(;
+options = DeepPySR.Options(;
     binary_operators=[+, *, /, -], unary_operators=[cos, exp]
 )
 

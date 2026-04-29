@@ -1,5 +1,5 @@
 @testitem "Test whether the precompilation script works." begin
-    using MyPySR
+    using DeepPySR
 
-    MyPySR.do_precompilation(Val(:compile))
+    DeepPySR.do_precompilation(Val(:compile))
 end

@@ -1,4 +1,4 @@
-"""Functions to help with the main loop of MyPySR.jl.
+"""Functions to help with the main loop of DeepPySR.jl.
 
 This includes: process management, stdin reading, checking for early stops."""
 module SearchUtilsModule
@@ -62,8 +62,8 @@ can customize runtime behaviors by passing it to `equation_search`.
 # See Also
 
 - [`RuntimeOptions`](@ref): Default implementation used by `equation_search`.
-- [`equation_search`](@ref MyPySR.equation_search): Main function to perform symbolic regression.
-- [`AbstractOptions`](@ref MyPySR.CoreModule.OptionsStruct.AbstractOptions): See how to extend abstract types for customizing options.
+- [`equation_search`](@ref DeepPySR.equation_search): Main function to perform symbolic regression.
+- [`AbstractOptions`](@ref DeepPySR.CoreModule.OptionsStruct.AbstractOptions): See how to extend abstract types for customizing options.
 
 """
 abstract type AbstractRuntimeOptions end
@@ -568,8 +568,8 @@ Look through the source of `equation_search` to see how this is used.
 # See Also
 
 - [`SearchState`](@ref): Default implementation of `AbstractSearchState`.
-- [`equation_search`](@ref MyPySR.equation_search): Function where `AbstractSearchState` is utilized.
-- [`AbstractOptions`](@ref MyPySR.CoreModule.OptionsStruct.AbstractOptions): See how to extend abstract types for customizing options.
+- [`equation_search`](@ref DeepPySR.equation_search): Function where `AbstractSearchState` is utilized.
+- [`AbstractOptions`](@ref DeepPySR.CoreModule.OptionsStruct.AbstractOptions): See how to extend abstract types for customizing options.
 
 """
 abstract type AbstractSearchState{T,L,N<:AbstractExpression{T}} end

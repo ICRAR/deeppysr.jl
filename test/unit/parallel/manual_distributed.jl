@@ -10,12 +10,12 @@ project_path = splitdir(Pkg.project().path)[1]
         Pkg.activate($$project_path)
     end)
 end
-@everywhere using MyPySR
+@everywhere using DeepPySR
 @everywhere _inv(x::Float32)::Float32 = 1.0f0 / x
 X = rand(Float32, 5, 100) .+ 1
 y = 1.2f0 .+ 2 ./ X[3, :]
 
-options = MyPySR.Options(;
+options = DeepPySR.Options(;
     default_params..., binary_operators=(+, *), unary_operators=(_inv,), populations=8
 )
 hallOfFame = equation_search(

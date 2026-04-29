@@ -1,6 +1,6 @@
 @testitem "Expression constant optimization with Mooncake" begin
-    using MyPySR
-    using MyPySR.ConstantOptimizationModule: optimize_constants
+    using DeepPySR
+    using DeepPySR.ConstantOptimizationModule: optimize_constants
     using DynamicExpressions: get_scalar_constants
     using StableRNGs: StableRNG
     using Mooncake

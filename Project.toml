@@ -1,4 +1,4 @@
-name = "MyPySR"
+name = "DeepPySR"
 uuid = "41c9c473-e88c-4087-b812-beb75d399f3d"
 version = "2.0.0-alpha.8"
 authors = ["MilesCranmer <miles.cranmer@gmail.com>"]
@@ -37,6 +37,7 @@ Reexport = "189a3867-3050-52da-a836-e630ba90ab69"
 Sobol = "ed01d8cd-4d21-5b2a-85b4-cc3bdc58bad4"
 SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 StatsBase = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
+StatsBase = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
 StyledStrings = "f489334b-da3d-4c2e-b8f0-e476e12c162b"
 TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 
@@ -47,10 +48,10 @@ Mooncake = "da2b9cff-9c12-43a0-ae48-6db2b0edb7d6"
 SymbolicUtils = "d1185830-fcd6-423d-90d6-eec64667417b"
 
 [extensions]
-MyPySREnzymeExt = "Enzyme"
-MyPySRJSON3Ext = "JSON3"
-MyPySRMooncakeExt = "Mooncake"
-MyPySRSymbolicUtilsExt = "SymbolicUtils"
+DeepPySREnzymeExt = "Enzyme"
+DeepPySRJSON3Ext = "JSON3"
+DeepPySRMooncakeExt = "Mooncake"
+DeepPySRSymbolicUtilsExt = "SymbolicUtils"
 
 [compat]
 ADTypes = "^1.4.0"

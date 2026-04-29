@@ -1,5 +1,5 @@
 @testitem "Test options" begin
-    using MyPySR
+    using DeepPySR
     using Optim: Optim
 
     # testing types
@@ -28,7 +28,7 @@
 end
 
 @testitem "Test operators parameter conflicts" begin
-    using MyPySR
+    using DeepPySR
     using DynamicExpressions: OperatorEnum
 
     # Test that when operators is provided, we can't also provide individual sets
@@ -44,7 +44,7 @@ end
 end
 
 @testitem "Test operators stored globally" begin
-    using MyPySR
+    using DeepPySR
     using DynamicExpressions.OperatorEnumConstructionModule: LATEST_OPERATORS
 
     operators = OperatorEnum(1 => [sin, cos], 2 => [+, -, *], 3 => [fma], 5 => [max])
@@ -54,7 +54,7 @@ end
 end
 
 @testitem "Test with_max_degree_from_context" begin
-    using MyPySR
+    using DeepPySR
 
     operators = OperatorEnum(1 => (sin, cos), 2 => (+, *, -))
     @test Options(; node_type=GraphNode, operators).node_type <: GraphNode{<:Any,2}
@@ -74,7 +74,7 @@ end
 end
 
 @testitem "Test operator appears in multiple degrees error" begin
-    using MyPySR
+    using DeepPySR
 
     operators = OperatorEnum(1 => (+, sin), 2 => (+, *))  # + appears in both degrees
 
@@ -90,8 +90,8 @@ end
 end
 
 @testitem "Test build_constraints with pre-processed vector format" begin
-    using MyPySR
-    using MyPySR.CoreModule.OptionsModule: build_constraints
+    using DeepPySR
+    using DeepPySR.CoreModule.OptionsModule: build_constraints
     using DynamicExpressions: OperatorEnum
 
     operators = OperatorEnum(1 => (sin, cos), 2 => (+, *, -), 5 => (max,))

@@ -274,7 +274,7 @@ const deprecated_options_mapping = Base.ImmutableDict(
 @ignore const DEFAULT_OPTIONS = ()
 
 const OPTION_DESCRIPTIONS = """- `defaults`: What set of defaults to use for `Options`. The default,
-    `nothing`, will simply take the default options from the current version of MyPySR.
+    `nothing`, will simply take the default options from the current version of DeepPySR.
     However, you may also select the defaults from an earlier version, such as `v"0.24.5"`.
 - `binary_operators`: Vector of binary operators (functions) to use.
     Each operator should be defined for two input scalars,

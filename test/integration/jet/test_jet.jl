@@ -6,16 +6,16 @@
     end
 
     try
-        MyPySR.__dispatch_doctor_unsable_test()
+        DeepPySR.__dispatch_doctor_unsable_test()
     catch e
         @error "Dispatch doctor is still enabled" exception=(e, catch_backtrace())
         @test false
     end
 
-    using MyPySR
+    using DeepPySR
     using JET
 
-    JET.test_package(MyPySR; target_defined_modules=true)
+    JET.test_package(DeepPySR; target_defined_modules=true)
 
     # JET throws on failure, so reaching here means success.
     @test true

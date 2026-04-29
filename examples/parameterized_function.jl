@@ -4,7 +4,7 @@
 
 _Note: Parametric expressions are currently considered experimental and may change in the future._
 
-Parameterized expressions in MyPySR.jl allow you to discover symbolic expressions that contain
+Parameterized expressions in DeepPySR.jl allow you to discover symbolic expressions that contain
 optimizable parameters. This is particularly useful when you have data that follows different patterns
 based on some categorical variable, or when you want to learn an expression with constants that should
 be optimized during the search.
@@ -23,7 +23,7 @@ y = 2\cos(x_2 + 1.5) + x_1^2 - 0.5 \ \ \ \ \text{[class 2]}
 
 We will need to simultaneously learn the symbolic expression and per-class parameters!
 =#
-using MyPySR
+using DeepPySR
 using Random: MersenneTwister
 using Zygote  #src
 using MLJBase: machine, fit!, predict, report

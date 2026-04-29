@@ -1,5 +1,5 @@
-using MyPySR
-using MyPySR.ConstantOptimizationModule:
+using DeepPySR
+using DeepPySR.ConstantOptimizationModule:
     EvaluatorContext, Evaluator, GradEvaluator, specialized_options
 using DynamicExpressions
 using DifferentiationInterface: value_and_gradient

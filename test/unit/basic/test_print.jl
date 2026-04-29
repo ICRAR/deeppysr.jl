@@ -1,6 +1,6 @@
 @testitem "Test printing" begin
-    using MyPySR
-    using MyPySR.UtilsModule: split_string
+    using DeepPySR
+    using DeepPySR.UtilsModule: split_string
     using DynamicExpressions: DynamicExpressions as DE
 
     include(joinpath(@__DIR__, "..", "..", "test_params.jl"))

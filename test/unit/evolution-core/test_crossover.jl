@@ -1,10 +1,10 @@
 @testitem "Test crossover mutation" begin
     println("Testing crossover function.")
-    using MyPySR
-    using MyPySR: crossover_trees
+    using DeepPySR
+    using DeepPySR: crossover_trees
     include(joinpath(@__DIR__, "..", "..", "test_params.jl"))
 
-    options = MyPySR.Options(;
+    options = DeepPySR.Options(;
         default_params...,
         binary_operators=(+, *, /, -),
         unary_operators=(cos, exp),

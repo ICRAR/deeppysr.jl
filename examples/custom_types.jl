@@ -24,7 +24,7 @@ y = \text{interleave}(
 We will define some unary and binary operators on strings:
 =#
 
-using MyPySR
+using DeepPySR
 using DynamicExpressions: GenericOperatorEnum
 using MLJBase: machine, fit!, report, MLJBase
 using Random
@@ -87,7 +87,7 @@ X = [d.X for d in dataset]
 y = [d.y for d in dataset];
 
 #=
-To actually get this working with MyPySR,
+To actually get this working with DeepPySR,
 there are some key functions we will need to overload.
 
 First, we say that a single string is one "scalar" constant:
@@ -100,7 +100,7 @@ count_scalar_constants(::String) = 1
 Next, we define an initializer (which is normally 0.0 for numeric types).
 =#
 
-import MyPySR: init_value
+import DeepPySR: init_value
 init_value(::Type{String}) = ""
 
 #=
@@ -110,7 +110,7 @@ is used for mutating them and moving around in the search space.
 =#
 
 using Random: AbstractRNG
-import MyPySR: sample_value
+import DeepPySR: sample_value
 sample_value(rng::AbstractRNG, ::Type{String}, _) = join(rand(rng, 'a':'z') for _ in 1:rand(rng, 0:5))
 
 #=
@@ -119,7 +119,7 @@ so it is easier to tell apart variables and operators
 from string constants.
 =#
 
-import MyPySR.InterfaceDynamicExpressionsModule: string_constant
+import DeepPySR.InterfaceDynamicExpressionsModule: string_constant
 function string_constant(val::String, ::Val{precision}, _) where {precision}
     val = replace(val, "\"" => "\\\"", "\\" => "\\\\")
     return '"' * val * '"'
@@ -133,7 +133,7 @@ value interface and define the `get_scalar_constants` and `set_scalar_constants!
 functions.
 =#
 
-import MyPySR.ConstantOptimizationModule: can_optimize
+import DeepPySR.ConstantOptimizationModule: can_optimize
 can_optimize(::Type{String}, _) = false
 
 #=
@@ -145,9 +145,9 @@ We also typically want this to depend on the temperature --- lower temperatures
 mean a smaller rate of change. You can use temperature as you see fit, or ignore it.
 =#
 
-using MyPySR.UtilsModule: poisson_sample
+using DeepPySR.UtilsModule: poisson_sample
 
-import MyPySR: mutate_value
+import DeepPySR: mutate_value
 
 sample_alphabet(rng::AbstractRNG) = rand(rng, 'a':'z')
 

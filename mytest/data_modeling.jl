@@ -2,11 +2,11 @@
     data_modeling.jl
 
 Load data from CSV, perform symbolic regression, and calculate R² scores.
-Uses the MyPySR package to search for equations that model the relationship
+Uses the DeepPySR package to search for equations that model the relationship
 between input features (datain) and output (dataout).
 """
 
-using MyPySR
+using DeepPySR
 using CSV
 using DataFrames
 using Statistics
@@ -74,7 +74,7 @@ function main()
     println("Loading data from: $data_path")
     dataid, datain, dataout, params = load_data(data_path, year)
 
-    # Convert to matrices for MyPySR
+    # Convert to matrices for DeepPySR
     X = Matrix(datain)'  # Transpose to (features, samples)
     y = vec(Matrix(dataout))  # Convert to 1D vector
 
@@ -86,7 +86,7 @@ function main()
     # 1. Start with high complexity (maxsize=40) and large population to use all variables
     # 2. Gradually increase parsimony penalty over time
     # 3. Gradually prune unused variables in later iterations
-    options = MyPySR.Options(;
+    options = DeepPySR.Options(;
         binary_operators=[+, *, /, -],
         unary_operators=[sin, cos, exp, log],
         maxsize=40,  # Start with higher complexity

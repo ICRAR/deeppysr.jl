@@ -1,6 +1,6 @@
 # This file tests particular functionality of ExpressionBuilderModule
 @testitem "NamedTuple support in parse_expression" begin
-    using MyPySR
+    using DeepPySR
     using DynamicExpressions
 
     # Test basic NamedTuple parsing for template expressions
@@ -53,8 +53,8 @@
 end
 
 @testitem "ParametricExpression" begin
-    using MyPySR
-    using MyPySR.ExpressionBuilderModule:
+    using DeepPySR
+    using DeepPySR.ExpressionBuilderModule:
         strip_metadata, embed_metadata, init_params
 
     options = Options()

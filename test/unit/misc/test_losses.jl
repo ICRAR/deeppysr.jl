@@ -1,11 +1,11 @@
 @testitem "Test custom losses" begin
-    using MyPySR
-    using MyPySR: eval_loss
+    using DeepPySR
+    using DeepPySR: eval_loss
     using Random
     include(joinpath(@__DIR__, "..", "..", "test_params.jl"))
 
-    _loss = MyPySR.LossFunctionsModule._loss
-    _weighted_loss = MyPySR.LossFunctionsModule._weighted_loss
+    _loss = DeepPySR.LossFunctionsModule._loss
+    _weighted_loss = DeepPySR.LossFunctionsModule._weighted_loss
 
     customloss(x, y) = abs(x - y)^2.5
     customloss(x, y, w) = w * (abs(x - y)^2.5)

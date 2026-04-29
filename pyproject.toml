@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pypysr"
+name = "deeppysr"
 version = "0.1.0"
-description = "Python wrapper for MyPySR.jl"
+description = "Python wrapper for DeepPySR"
 readme = "README.md"
 authors = [{name = "Fuling", email = "chenfuling725@gmail.com"}]
 license = {text = "MIT"}
@@ -21,7 +21,7 @@ package-dir = {"" = "python"}
 
 [tool.setuptools.packages.find]
 where = ["python"]
-include = ["pypysr*"]
+include = ["deeppysr*"]
 
 [tool.setuptools.package-data]
-pypysr = ["julia_src/**/*", "julia_src/Project.toml"]
+deeppysr = ["julia_src/**/*", "julia_src/Project.toml"]

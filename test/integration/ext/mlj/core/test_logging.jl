@@ -1,5 +1,5 @@
 @testitem "Test logging" begin
-    using MyPySR
+    using DeepPySR
     using TensorBoardLogger: TensorBoardLogger, TBLogger
     using Logging: Logging, SimpleLogger
     using LoggingExtras: TeeLogger
@@ -46,7 +46,7 @@
     @test occursin(r"search\s*\n\s*│\s*data\s*=\s*", s)
 end
 @testitem "Test convex hull calculation" begin
-    using MyPySR.LoggingModule: convex_hull, convex_hull_area
+    using DeepPySR.LoggingModule: convex_hull, convex_hull_area
 
     # Create a Pareto front with an interior point that should be ignored
     log_complexities = [1.0, 2.0, 3.0, 4.0]

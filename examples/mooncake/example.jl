@@ -1,4 +1,4 @@
-using MyPySR, Mooncake, MLJBase, DifferentiationInterface
+using DeepPySR, Mooncake, MLJBase, DifferentiationInterface
 
 X = (; x=randn(100), y=randn(100), z=randn(100), w=randn(100))
 y = @. 2 * cos(X.x) + X.y^2 - 4 * X.z + 3 * X.w

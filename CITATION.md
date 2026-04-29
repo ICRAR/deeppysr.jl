@@ -1,10 +1,10 @@
 # Citing
 
-To cite MyPySR.jl or PySR, please use the following BibTeX entry:
+To cite DeepPySR.jl or PySR, please use the following BibTeX entry:
 
 ```bibtex
 @misc{cranmerInterpretableMachineLearning2023,
-    title = {Interpretable {Machine} {Learning} for {Science} with {PySR} and {MyPySR}.jl},
+    title = {Interpretable {Machine} {Learning} for {Science} with {PySR} and {DeepPySR}.jl},
     url = {http://arxiv.org/abs/2305.01582},
     doi = {10.48550/arXiv.2305.01582},
     urldate = {2023-07-17},

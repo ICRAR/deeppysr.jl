@@ -1,5 +1,5 @@
 @testitem "Testing whether we can move operators to workers." begin
-    using MyPySR
+    using DeepPySR
     using Test
 
     defs = quote
@@ -28,7 +28,7 @@
     X = randn(Float32, 5, 100)
     y = _mult.(2, _cos.(X[4, :])) + _mult.(X[1, :], X[1, :])
 
-    options = MyPySR.Options(;
+    options = DeepPySR.Options(;
         binary_operators=(_plus, _mult, _div, _min),
         unary_operators=(_cos, _exp),
         populations=20,
