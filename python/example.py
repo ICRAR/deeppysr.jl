@@ -1,41 +1,49 @@
 import sys
 import os
 import numpy as np
-from deeppysr import PySRRegressor
+from deeppysr import PySRRegressor, DeepPySR
 
 def main():
     # Create some data
     X = np.random.randn(100, 5).astype(np.float32)
     y = 2 * np.cos(X[:, 3]) + X[:, 0]**2 - 2
 
-    # Initialize using a dictionary of keyword arguments (original PySR style)
+    print("--- PySRRegressor Example (Internal) ---")
+    # Initialize PySRRegressor from this project
     params = {
-        "model_selection": "best",
-        "niterations": 10,
+        "niterations": 5,
         "binary_operators": ["+", "*", "/", "-"],
         "unary_operators": ["sin", "cos", "exp", "log"],
         "maxsize": 20,
-        "population_size": 33,
-        "populations": 15,
-        "ncycles_per_iteration": 550,
-        "should_optimize_constants": False,
-        "precision": 32,
-        "verbosity": 1,
+        "verbosity": 0,
     }
     regressor = PySRRegressor(**params)
 
-    print("Fitting...")
+    print("Fitting PySRRegressor...")
     regressor.fit(X, y)
 
-    print("\nEquations found:")
-    print(regressor.equations_)
-
-    print("\nBest equation:")
+    print("\nBest equation (PySRRegressor):")
     print(regressor.get_best_equation())
 
-    print("\nPredicting...")
-    y_pred = regressor.predict(X)
-    print(f"MSE: {np.mean((y - y_pred)**2)}")
+    print("\n--- DeepPySR Example ---")
+    # Initialize DeepPySR
+    deep_regressor = DeepPySR(
+        max_layers=2,
+        niterations=5,
+        binary_operators=["+", "*"],
+        unary_operators=["sin", "cos"],
+        verbosity=0,
+    )
+
+    print("Fitting DeepPySR...")
+    deep_regressor.fit(X, y)
+
+    print("\nSympy representation (DeepPySR):")
+    print(deep_regressor.sympy())
+
+    print("\nPredicting with DeepPySR...")
+    y_pred = deep_regressor.predict(X)
+    print(f"DeepPySR MSE: {np.mean((y - y_pred)**2)}")
 
 if __name__ == "__main__":
     main()

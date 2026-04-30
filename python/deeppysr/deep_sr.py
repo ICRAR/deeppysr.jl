@@ -17,7 +17,6 @@ class DeepPySR:
         max_layers=1,
         output_dir="outputs/deepPySR",
         stopping_score = 2,
-        model_provider = "deeppysr",
         deeppysr_path = None,
         pareto_lambda = 0.001,
         pareto_r2_weight = 1.0,
@@ -26,7 +25,6 @@ class DeepPySR:
         warm_start=False,
         **pysr_kwargs
     ):
-        self.model_provider = model_provider or "deeppysr"
         self.deeppysr_path = deeppysr_path or os.environ.get("DEEPPYSR_PATH")
         self.warm_start = warm_start
         self.pysr_kwargs = pysr_kwargs
@@ -52,7 +50,6 @@ class DeepPySR:
             "output_dir": self.output_dir,
             "decimal": self.decimal,
             "stopping_score": self.stopping_score,
-            "model_provider": self.model_provider,
             "deeppysr_path": self.deeppysr_path,
             "pareto_lambda": self.pareto_lambda,
             "pareto_r2_weight": self.pareto_r2_weight,
@@ -225,7 +222,7 @@ class DeepPySR:
         return np.clip(preds, 0, 1)
 
     def _fit_provider(self, X, y, target_names):
-        """Fits one or more targets using the current model provider (pysr or deeppysr)."""
+        """Fits one or more targets using the internal PySRRegressor."""
         # y can be 1D or 2D (multi-target)
         if not isinstance(target_names, list):
             target_names = [target_names]
@@ -238,14 +235,11 @@ class DeepPySR:
         # Remove deepPySR specific params before passing to PySRRegressor
         for p in [
             "max_layers", "output_dir", "decimal", "stopping_score", "relationships_", 
-            "model_provider", "pareto_lambda", "pareto_r2_weight", "deeppysr_path",
+            "pareto_lambda", "pareto_r2_weight", "deeppysr_path",
             "variable_prune_max", "variable_prune_start", "variable_prune_ramp",
             "batching", "batch_size", "warm_start"
         ]:
-            if self.model_provider != "deeppysr" and p in ["variable_prune_max", "variable_prune_start", "variable_prune_ramp"]:
-                params.pop(p, None)
-            elif p in ["max_layers", "output_dir", "decimal", "stopping_score", "relationships_", "model_provider", "pareto_lambda", "pareto_r2_weight", "deeppysr_path", "batching", "batch_size", "warm_start"]:
-                params.pop(p, None)
+            params.pop(p, None)
 
         # sorting [rows, targets] might be needed for some providers
         if X.shape[0] > 10000:
@@ -272,93 +266,21 @@ class DeepPySR:
         
         # Determine variable names for this fit
         n_features = X.shape[1]
-        v_names = [f"x{i+1}" for i in range(n_features)] if self.model_provider in ["deeppysr", "deeppysrdev1"] else [f"x{i}" for i in range(n_features)]
+        v_names = [f"x{i+1}" for i in range(n_features)]
             
-        # Dynamically import PySRRegressor
+        # Dynamically import internal PySRRegressor
         import sys
+        try:
+            from .sr import PySRRegressor
+        except (ImportError, ValueError):
+            from deeppysr import PySRRegressor
 
-        # 2. Clear sys.modules to force re-import when switching providers
-        # This is necessary because both providers might share sub-module names
-        # or we want to ensure we're getting the one from the current sys.path.
-        # if "pysr" in sys.modules or "deeppysr" in sys.modules:
-        #     for mod in list(sys.modules.keys()):
-        #         if mod == 'pysr' or mod.startswith('pysr.') or mod == 'deeppysr' or mod.startswith('deeppysr.'):
-        #             del sys.modules[mod]
-
-        # 2.1 Handle Julia environment switching
-        # deeppysr activates its own internal Julia environment, which can break standard pysr.
-        # If we are switching back to pysr, we might need to reactivate the default environment.
-        if "juliacall" in sys.modules:
+        if params.get("verbosity", 0) > 0:
             try:
-                from juliacall import Main as jl
-                jl.seval("using Pkg")
-                if self.model_provider == "deeppysr":
-                    # deeppysr's fit() will handle its own Pkg.activate()
-                    pass
-                else:
-                    # If we are in pysr mode, ensure we are NOT in deeppysr's environment.
-                    # Standard pysr expects the environment in .venv/julia_env or similar.
-                    # We try to activate the environment managed by juliapkg.
-                    try:
-                        import juliapkg
-                        pysr_env = juliapkg.project()
-                        jl.Pkg.activate(pysr_env)
-                        if params.get("verbosity", 0) > 0:
-                            print(f"[DeepPySR] Reactivated PySR Julia environment at {pysr_env}")
-                    except (ImportError, Exception):
-                        # Fallback to default activation if juliapkg is not available or fails
-                        jl.Pkg.activate()
-                        if params.get("verbosity", 0) > 0:
-                            print(f"[DeepPySR] Reactivated default Julia environment")
-            except Exception as e:
-                if params.get("verbosity", 0) > 0:
-                    print(f"[DeepPySR] Warning: Failed to manage Julia environment: {e}")
-
-        # 3. Import the requested provider
-        if self.model_provider == "deeppysr":
-            # If we are in deeppysr mode, and we were previously in pysr mode,
-            # we should check if DeepPySR can be loaded.
-            # deeppysr's _initialize_julia() will activate its own environment.
-            try:
-                from .sr import PySRRegressor
-            except (ImportError, ValueError):
-                from deeppysr import PySRRegressor
-            except Exception as e:
-                if params.get("verbosity", 0) > 0:
-                    print(f"[DeepPySR] Error importing deeppysr: {e}")
-                # Try to force re-import if it failed due to already loaded julia packages
-                # if "deeppysr" in sys.modules:
-                #     del sys.modules["deeppysr"]
-                from deeppysr import PySRRegressor
-
-            if params.get("verbosity", 0) > 0:
-                try:
-                    import deeppysr
-                    print(f"[DeepPySR] Using deeppysr from: {os.path.abspath(deeppysr.__file__)}")
-                except ImportError:
-                    print(f"[DeepPySR] Using deeppysr")
-        else:
-            # We must import pysr first
-            import pysr
-            
-            # 4. Handle pysr-specific Julia package binding
-            # If deeppysr was previously used, it might have changed the Julia environment
-            # or even loaded a different version of SymbolicRegression.
-            # We force a reload of pysr.julia_import to ensure 'SymbolicRegression' 
-            # is correctly bound to the one in the current (reactivated) environment.
-            try:
-                import importlib
-                importlib.reload(pysr.julia_import)
-            except Exception as e:
-                if params.get("verbosity", 0) > 0:
-                    print(f"[DeepPySR] Warning: Failed to reload pysr.julia_import: {e}")
-
-            from pysr import PySRRegressor
-            if params.get("verbosity", 0) > 0:
-                try:
-                    print(f"[DeepPySR] Using standard pysr from: {os.path.abspath(pysr.__file__)}")
-                except Exception:
-                    print(f"[DeepPySR] Using standard pysr")
+                import deeppysr
+                print(f"[DeepPySR] Using internal deeppysr from: {os.path.abspath(deeppysr.__file__)}")
+            except ImportError:
+                print(f"[DeepPySR] Using internal deeppysr")
         
         use_cached_model = False
         # For deeppysr, warm start is handled internally by PySRRegressor via its
@@ -367,7 +289,6 @@ class DeepPySR:
         if self.warm_start and self._warm_start_provider_model is not None:
             prev = self._warm_start_provider_info or {}
             current_info = {
-                "provider": self.model_provider,
                 "target_names": tuple(target_names),
                 "X_shape": X.shape,
                 "variable_names": tuple(v_names),
@@ -384,7 +305,6 @@ class DeepPySR:
             if self.warm_start:
                 self._warm_start_provider_model = model
                 self._warm_start_provider_info = {
-                    "provider": self.model_provider,
                     "target_names": tuple(target_names),
                     "X_shape": X.shape,
                     "variable_names": tuple(v_names),
@@ -396,11 +316,7 @@ class DeepPySR:
             if y_fit.shape[1] == 1:
                 y_fit = y_fit.ravel()
             else:
-                # Multiple targets: check if we are using deeppysr
-                # They expect [targets, rows] in Julia, but the Python wrapper
-                # for deeppysr handles transposing internally if we pass [rows, targets].
-                # Wait, if deeppysr.sr.PySRRegressor.fit does y_jl = y_np.T,
-                # then it expects [rows, targets] from us.
+                # Multiple targets: they expect [rows, targets] from us.
                 pass
 
         # Ensure X is [rows, features] for model.fit() as it is standard Scikit-Learn.
@@ -412,10 +328,8 @@ class DeepPySR:
                 # Both standard pysr and our custom providers now support multi-target in a single fit
                 model.fit(X_fit, y_fit, variable_names=v_names)
             except Exception as e:
-                if self.model_provider in ["deeppysr"] and "juliacall" in sys.modules:
-                    print(f"\n[DeepPySR] Error during {self.model_provider} fit: {e}")
-                    print("[DeepPySR] This is often caused by Julia environment conflicts after using standard pysr in the same session.")
-                    print("[DeepPySR] Please try to restart the Python session if you need to switch between providers.")
+                if "juliacall" in sys.modules:
+                    print(f"\n[DeepPySR] Error during internal fit: {e}")
                 raise e
 
         all_eqs = model.equations_
@@ -489,37 +403,19 @@ class DeepPySR:
                                             else:
                                                 y_pred = y_pred_all
                                         except Exception:
-                                            # 3. Last resort fallback for other providers (deeppysr)
+                                            # 3. Fallback for internal deeppysr
                                             try:
-                                                # Check if the provider is actually deeppysr
-                                                if self.model_provider in ["deeppysr"]:
-                                                    try:
-                                                        y_pred = model.predict(X, index=idx, target=t_idx)
-                                                    except TypeError:
-                                                        # Fallback if 'target' is not a keyword arg
-                                                        y_pred_all = model.predict(X, index=idx)
-                                                        if hasattr(y_pred_all, "ndim") and y_pred_all.ndim == 2:
-                                                            y_pred = y_pred_all[:, t_idx]
-                                                        elif isinstance(y_pred_all, (list, tuple)):
-                                                            y_pred = y_pred_all[t_idx]
-                                                        else:
-                                                            y_pred = y_pred_all
-                                                else:
-                                                    # Standard PySR multi-output: try to predict everything and slice
-                                                    # best_idx is usually 0 for the first equation
-                                                    y_pred_all = model.predict(X)
-                                                    if isinstance(y_pred_all, (list, tuple)) and len(y_pred_all) > t_idx:
-                                                         y_pred = y_pred_all[t_idx]
-                                                    elif hasattr(y_pred_all, "ndim") and y_pred_all.ndim == 2:
+                                                try:
+                                                    y_pred = model.predict(X, index=idx, target=t_idx)
+                                                except TypeError:
+                                                    # Fallback if 'target' is not a keyword arg
+                                                    y_pred_all = model.predict(X, index=idx)
+                                                    if hasattr(y_pred_all, "ndim") and y_pred_all.ndim == 2:
                                                         y_pred = y_pred_all[:, t_idx]
+                                                    elif isinstance(y_pred_all, (list, tuple)):
+                                                        y_pred = y_pred_all[t_idx]
                                                     else:
                                                         y_pred = y_pred_all
-
-                                                    if idx != 0:
-                                                        # We can't easily get other indices for standard PySR multi-output
-                                                        # if the above list-of-indices method failed.
-                                                        # We'll just use these but R2/Score will only be accurate for idx=0.
-                                                        pass
                                             except Exception as e:
                                                 # 4. If everything fails, maybe we can't get individual predictions
                                                 # for specific equations in multi-output mode easily
@@ -619,24 +515,13 @@ class DeepPySR:
                 for n in list(sym_expr.atoms(sp.Number)):
                     sym_expr = sym_expr.xreplace({n: sp.Float(round(float(n), self.decimal))})
 
-            # If using deeppysr, it returns 1-based indices (x1, x2, ...)
-            # if we didn't provide variable_names.
-            # But if we DID provide variable_names (x1, x2, ...), it returns those.
-            # HOWEVER, deeppysr/sr.py ALWAYS applies a x1->x0, x2->x1 mapping in .sympy()
-            # if the symbols in the expression are x1, x2, ...
+            # Internal deeppysr uses x0, x1 in sym_expr because of its internal conversion
+            # of our provided x1, x2.
+            # So we map x0 -> x{cols[0]}, x1 -> x{cols[1]}
             
-            prefix = "x" if self.model_provider not in ["deeppysr", "deeppysrdev1"] else ""
-
             mapping = {}
-            if prefix == "":
-                 # deeppysr case: we already have x0, x1 in sym_expr because of its internal conversion
-                 # of our provided x1, x2.
-                 # So we map x0 -> x{cols[0]}, x1 -> x{cols[1]}
-                 for k in range(len(cols)):
-                     mapping[sp.Symbol(f"x{k}")] = sp.Symbol(f"x{cols[k]}")
-            else:
-                 for k in range(len(cols)):
-                     mapping[sp.Symbol(f"{prefix}{k}")] = sp.Symbol(f"x{cols[k]}")
+            for k in range(len(cols)):
+                mapping[sp.Symbol(f"x{k}")] = sp.Symbol(f"x{cols[k]}")
 
             if hasattr(sym_expr, "xreplace"):
                 sym_expr = sym_expr.xreplace(mapping)
@@ -984,7 +869,9 @@ class DeepPySR:
             if not hasattr(self, "feature_names_in_"):
                 return expr
                 
-            # Map x0, x1... (or v0, v1... for deeppysr) to original feature names
+            # Internal deeppysr returns symbols as x0, x1, ...
+            # which we already mapped to the correct layer-relative x{cols[k]} in _process_fit_results.
+            # Now we map those to original feature names for the final output.
             prefix = "x"
             mapping = {sp.Symbol(f"{prefix}{i}"): sp.Symbol(name) for i, name in enumerate(self.feature_names_in_)}
             return expr.xreplace(mapping)
