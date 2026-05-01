@@ -15,9 +15,9 @@ def _initialize_julia():
     julia_src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "julia_src"))
     jl.seval('using Pkg')
     jl.Pkg.activate(julia_src_path)
-    # Ensure dependencies are installed
-    if not os.path.exists(os.path.join(julia_src_path, "Manifest.toml")):
-        jl.Pkg.instantiate()
+    # Ensure dependencies are installed and precompiled
+    jl.Pkg.instantiate()
+    jl.Pkg.precompile()
     jl.seval('using DeepPySR, Optim, LineSearches, Random')
     
     # Define a helper function in Julia to ensure proper typing for Options
