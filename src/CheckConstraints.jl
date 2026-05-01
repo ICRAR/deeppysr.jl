@@ -6,7 +6,7 @@ using DynamicExpressions:
     get_tree,
     count_depth,
     tree_mapreduce,
-    get_child
+    get_contents
 using ..CoreModule: AbstractOptions
 using ..ComplexityModule: compute_complexity, past_complexity_limit
 
@@ -21,13 +21,23 @@ function flag_operator_complexity(
     end
 end
 
+function _get_child(node::AbstractExpressionNode, i::Int)
+    if i == 1
+        return node.l
+    elseif i == 2
+        return node.r
+    else
+        error("Only degree 1 and 2 supported for now")
+    end
+end
+
 function _check_operator_constraints(
     node::AbstractExpressionNode, degree::Int, cons, options::AbstractOptions
 )::Bool
     @assert degree != 0
 
     return any(1:degree) do i
-        cons[i] != -1 && past_complexity_limit(get_child(node, i), options, cons[i])
+        cons[i] != -1 && past_complexity_limit(_get_child(node, i), options, cons[i])
     end
 end
 

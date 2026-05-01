@@ -271,7 +271,8 @@ class PySRRegressor:
                     "*": jl.seval("*"),
                     "/": jl.seval("/"),
                     "-": jl.seval("-"),
-                    "^": jl.safe_pow,
+                    "^": jl.DeepPySR.safe_pow,
+                    "cond": jl.DeepPySR.cond,
                     ">": jl.seval(">"),
                     "<": jl.seval("<"),
                     ">=": jl.seval(">="),
@@ -294,17 +295,17 @@ class PySRRegressor:
                     "sin": jl.sin,
                     "cos": jl.cos,
                     "exp": jl.exp,
-                    "log": jl.safe_log,
-                    "log10": jl.safe_log10,
-                    "log2": jl.safe_log2,
-                    "sqrt": jl.safe_sqrt,
+                    "log": jl.DeepPySR.safe_log,
+                    "log10": jl.DeepPySR.safe_log10,
+                    "log2": jl.DeepPySR.safe_log2,
+                    "sqrt": jl.DeepPySR.safe_sqrt,
                     "abs": jl.abs,
                     "tan": jl.tan,
                     "tanh": jl.tanh,
                     "sinh": jl.sinh,
                     "cosh": jl.cosh,
-                    "asin": jl.safe_asin,
-                    "acos": jl.safe_acos,
+                    "asin": jl.DeepPySR.safe_asin,
+                    "acos": jl.DeepPySR.safe_acos,
                     "atan": jl.atan,
                 }
                 if op in op_map:
@@ -312,23 +313,72 @@ class PySRRegressor:
                 else:
                     una_ops_code_parts.append(jl.seval(op))
 
+        # Map of all possible operators for robust lookup
+        full_op_map = {
+            "+": jl.seval("+"),
+            "*": jl.seval("*"),
+            "/": jl.seval("/"),
+            "-": jl.seval("-"),
+            "^": jl.DeepPySR.safe_pow,
+            "pow": jl.DeepPySR.safe_pow,
+            "cond": jl.DeepPySR.cond,
+            ">": jl.seval(">"),
+            "<": jl.seval("<"),
+            ">=": jl.seval(">="),
+            "<=": jl.seval("<="),
+            "sin": jl.sin,
+            "cos": jl.cos,
+            "exp": jl.exp,
+            "log": jl.DeepPySR.safe_log,
+            "log10": jl.DeepPySR.safe_log10,
+            "log2": jl.DeepPySR.safe_log2,
+            "sqrt": jl.DeepPySR.safe_sqrt,
+            "abs": jl.abs,
+            "tan": jl.tan,
+            "tanh": jl.tanh,
+            "sinh": jl.sinh,
+            "cosh": jl.cosh,
+            "asin": jl.DeepPySR.safe_asin,
+            "acos": jl.DeepPySR.safe_acos,
+            "atan": jl.atan,
+        }
+
         def format_constraints(constraints):
             if constraints is None:
                 return jl.nothing
             # DeepPySR.Options expects a Vector of Pairs for constraints
             items = []
             for op, val in constraints.items():
-                if isinstance(val, tuple):
-                    items.append(jl.Pair(op, jl.tuple(val)))
+                # Ensure the key is a Julia function if it's a known operator symbol
+                jl_op = full_op_map.get(op, op)
+                if isinstance(jl_op, str):
+                    try:
+                        jl_op = jl.seval(jl_op)
+                    except:
+                        pass
+                
+                # Convert value to Julia-friendly format (tuple of ints or single int)
+                if isinstance(val, (tuple, list)):
+                    jl_val = jl.tuple(map(int, val))
                 else:
-                    items.append(jl.Pair(op, val))
+                    jl_val = int(val)
+                
+                items.append(jl.Pair(jl_op, jl_val))
             return jl.vect(*items)
 
         def format_complexity(complexity):
             if complexity is None:
                 return jl.nothing
             if isinstance(complexity, dict):
-                items = [jl.Pair(op, val) for op, val in complexity.items()]
+                items = []
+                for op, val in complexity.items():
+                    jl_op = full_op_map.get(op, op)
+                    if isinstance(jl_op, str):
+                        try:
+                            jl_op = jl.seval(jl_op)
+                        except:
+                            pass
+                    items.append(jl.Pair(jl_op, float(val)))
                 return jl.vect(*items)
             return complexity
 
@@ -356,9 +406,16 @@ class PySRRegressor:
             return val
 
         def to_f32(val):
-            if val is None:
+            if val is None or (isinstance(val, str) and val.lower() == "nothing"):
                 return jl.nothing
             return float(val)
+
+        def to_cond(val):
+            if val is None or (isinstance(val, str) and val.lower() == "nothing"):
+                return jl.nothing
+            if isinstance(val, str):
+                return jl.seval(val)
+            return val
 
         mutation_weights = jl.DeepPySR.MutationWeights(
             mutate_constant=float(self.weight_mutate_constant),
@@ -396,13 +453,13 @@ class PySRRegressor:
             "mutation_weights": mutation_weights,
             "constraints": format_constraints(self.constraints),
             "nested_constraints": to_jl(self.nested_constraints),
-            "elementwise_loss": self.elementwise_loss if self.elementwise_loss else jl.nothing,
-            "loss_function": self.loss_function if self.loss_function else jl.nothing,
-            "loss_function_expression": self.loss_function_expression if self.loss_function_expression else jl.nothing,
+            "elementwise_loss": to_cond(self.elementwise_loss),
+            "loss_function": to_cond(self.loss_function),
+            "loss_function_expression": to_cond(self.loss_function_expression),
             "loss_scale": jl.Symbol(self.loss_scale),
             "complexity_of_operators": format_complexity(self.complexity_of_operators),
-            "complexity_of_constants": to_jl(self.complexity_of_constants),
-            "complexity_of_variables": to_jl(self.complexity_of_variables),
+            "complexity_of_constants": to_f32(self.complexity_of_constants),
+            "complexity_of_variables": to_f32(self.complexity_of_variables),
             "dimensional_constraint_penalty": to_f32(self.dimensional_constraint_penalty),
             "dimensionless_constants_only": to_jl(self.dimensionless_constants_only),
             "use_frequency": to_jl(self.use_frequency),
@@ -423,12 +480,16 @@ class PySRRegressor:
             "hof_migration": to_jl(self.hof_migration),
             "skip_mutation_failures": to_jl(self.skip_mutation_failures),
             "deterministic": to_jl(self.deterministic),
-            "timeout_in_seconds": to_jl(self.timeout_in_seconds),
+            "timeout_in_seconds": to_f32(self.timeout_in_seconds),
             "max_evals": to_jl(self.max_evals),
             "progress": to_jl(self.progress),
             "save_to_file": to_jl(self.save_to_file),
             "print_precision": int(self.print_precision),
             "output_directory": to_jl(self.output_directory),
+            "early_stop_condition": to_cond(getattr(self, "early_stop_condition", None)),
+            "variable_prune_start": int(self.variable_prune_start),
+            "variable_prune_ramp": int(self.variable_prune_ramp),
+            "variable_prune_max": to_f32(self.variable_prune_max),
         }
         
         # add extra kwargs

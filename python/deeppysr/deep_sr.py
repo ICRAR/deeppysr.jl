@@ -60,7 +60,7 @@ class DeepPySR:
         params.update(self.pysr_kwargs)
         return params
 
-    def predict(self, X):
+    def predict(self, X, index=None):
         """
         Predict y from input X using the discovered symbolic hierarchy.
         
@@ -68,6 +68,9 @@ class DeepPySR:
         ----------
         X : ndarray | pandas.DataFrame
             Input data of shape `(n_samples, n_features)`.
+        index : int, optional
+            If provided, use the equation at this index from `self.equations_` 
+            to override the root target's relationship.
             
         Returns
         -------
@@ -89,6 +92,35 @@ class DeepPySR:
         # Sort relationships by layer in descending order to evaluate dependencies first
         sorted_rels = sorted(self.relationships_, key=lambda x: x['layer'], reverse=True)
         
+        # If index is provided, we need to override the root target's relationship
+        if index is not None and self.equations_ is not None:
+            if index >= len(self.equations_):
+                raise ValueError(f"Index {index} is out of bounds for equations_ (length {len(self.equations_)})")
+            
+            root_names = self.target_name_ if isinstance(self.target_name_, list) else [self.target_name_]
+            
+            # We assume for now that index override only works for single-output root
+            # or it applies to all root outputs if they share the same equations_ structure
+            # (which they currently don't fully in DeepPySR if they are separate fits)
+            
+            target_eq = self.equations_.iloc[index]
+            target_sympy = target_eq["sympy_format"]
+            if not hasattr(target_sympy, "xreplace"):
+                target_sympy = sp.sympify(target_sympy)
+            
+            # We need to replace the root relationships in sorted_rels
+            new_sorted_rels = []
+            for rel in sorted_rels:
+                if rel['target'] in root_names and rel['layer'] == 1:
+                    new_rel = rel.copy()
+                    new_rel['sympy'] = target_sympy
+                    new_rel['formula'] = str(target_sympy)
+                    new_rel['involved'] = sorted({str(s) for s in target_sympy.free_symbols})
+                    new_sorted_rels.append(new_rel)
+                else:
+                    new_sorted_rels.append(rel)
+            sorted_rels = new_sorted_rels
+
         # Prepare custom mappings for lambdify to avoid conflicts with numpy functions
         # e.g., 'cond' in PySR vs 'numpy.linalg.cond'
         extra_mappings = self.pysr_kwargs.get('extra_sympy_mappings', {})
@@ -214,11 +246,11 @@ class DeepPySR:
         # Robustly handle NaNs and Infs
         return np.nan_to_num(res, nan=0.0, posinf=1e10, neginf=-1e10)
 
-    def predict_proba(self, X):
+    def predict_proba(self, X, index=None):
         """
         Return the raw predictions clipped to [0, 1] to serve as probabilities.
         """
-        preds = self.predict(X)
+        preds = self.predict(X, index=index)
         return np.clip(preds, 0, 1)
 
     def _fit_provider(self, X, y, target_names):
@@ -228,9 +260,11 @@ class DeepPySR:
             target_names = [target_names]
             y = y.reshape(-1, 1)
 
-        # Create a new PySRRegressor instance with the same parameters as self
-        # but with a specific random_state and potentially other tweaks for sub-fitting
         params = self.get_params()
+        
+        # Determine variable names for this fit
+        n_features = X.shape[1]
+        v_names = [f"x{i+1}" for i in range(n_features)]
 
         # Remove deepPySR specific params before passing to PySRRegressor
         for p in [
@@ -240,6 +274,21 @@ class DeepPySR:
             "batching", "batch_size", "warm_start"
         ]:
             params.pop(p, None)
+        
+        # Remove any other non-PySR arguments that might have been passed via **pysr_kwargs
+        # This prevents "Unknown keyword argument" errors in Julia Options constructor
+        # if the user passed extra arguments to DeepPySR that it doesn't use.
+        # We only keep keys that are known to be used by PySRRegressor.
+        try:
+            from .sr import PySRRegressor as _InternalReg
+            known_pysr_args = set(_InternalReg._DEFAULTS.keys())
+            # Also allow some common extras that are handled in .fit()
+            known_pysr_args.update({"random_state", "output_directory"})
+            
+            # Filter params
+            params = {k: v for k, v in params.items() if k in known_pysr_args}
+        except Exception:
+            pass
 
         # sorting [rows, targets] might be needed for some providers
         if X.shape[0] > 10000:
@@ -264,10 +313,6 @@ class DeepPySR:
         
         params["output_directory"] = target_output_dir
         
-        # Determine variable names for this fit
-        n_features = X.shape[1]
-        v_names = [f"x{i+1}" for i in range(n_features)]
-            
         # Dynamically import internal PySRRegressor
         import sys
         try:

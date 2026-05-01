@@ -9,7 +9,6 @@ using DynamicExpressions:
     default_node_type,
     AbstractExpression,
     AbstractExpressionNode
-using DynamicExpressions.NodeModule: has_max_degree, with_max_degree
 using ADTypes: AbstractADType, ADTypes
 using LossFunctions: L2DistLoss, SupervisedLoss
 using Optim: Optim
@@ -95,6 +94,41 @@ end
                 _op_constraints[i]::Vector{typeof(default_value)}
             end
         end
+    end
+end
+
+function _get_ops(operators::AbstractOperatorEnum)
+    if hasfield(typeof(operators), :ops)
+        return operators.ops
+    else
+        return (operators.unaops, operators.binops)
+    end
+end
+function _get_binops(operators::AbstractOperatorEnum)
+    if hasfield(typeof(operators), :binops)
+        return operators.binops
+    elseif hasfield(typeof(operators), :ops)
+        return operators.ops[2]
+    else
+        error("Could not find binary operators in $(typeof(operators))")
+    end
+end
+function _get_unaops(operators::AbstractOperatorEnum)
+    if hasfield(typeof(operators), :unaops)
+        return operators.unaops
+    elseif hasfield(typeof(operators), :ops)
+        return operators.ops[1]
+    else
+        error("Could not find unary operators in $(typeof(operators))")
+    end
+end
+function _construct_op_enum(operators_by_degree::Tuple{Vararg{Any,D}}) where {D}
+    if D == 2
+        return OperatorEnum(;
+            unary_operators=operators_by_degree[1], binary_operators=operators_by_degree[2]
+        )
+    else
+        return OperatorEnum(operators_by_degree)
     end
 end
 
@@ -226,18 +260,19 @@ create_mutation_weights(w::AbstractMutationWeights) = w
 create_mutation_weights(w::NamedTuple) = MutationWeights(; w...)
 
 @unstable function with_max_degree_from_context(
-    node_type, user_provided_operators, operators
+    node_type, user_provided_operators, operators, constraints
 )
-    if has_max_degree(node_type)
-        # The user passed a node type with an explicit max degree,
-        # so we don't override it.
+    if constraints !== nothing
+        # The user passed explicit constraints, so we don't override the node type
         node_type
     else
         if user_provided_operators
             # We select a degree so that we fit the number of operators
-            with_max_degree(node_type, Val(length(operators)))
+            # with_max_degree(node_type, Val(length(operators)))
+            node_type
         else
-            with_max_degree(node_type, Val(2))
+            # with_max_degree(node_type, Val(2))
+            node_type
         end
     end
 end
@@ -817,8 +852,8 @@ $(OPTION_DESCRIPTIONS)
     batching = something(batching, _default_options.batching)
     batch_size = something(batch_size, _default_options.batch_size)
     if !user_provided_operators
-        binary_operators = something(binary_operators, _default_options.operators.ops[2])
-        unary_operators = something(unary_operators, _default_options.operators.ops[1])
+        binary_operators = something(binary_operators, _get_binops(_default_options.operators))
+        unary_operators = something(unary_operators, _get_unaops(_default_options.operators))
     end
     #! format: on
     #################################
@@ -840,7 +875,7 @@ $(OPTION_DESCRIPTIONS)
 
     # Make sure nested_constraints contains functions within our operator set:
     _nested_constraints = if user_provided_operators
-        build_nested_constraints(; nested_constraints, operators_by_degree=operators.ops)
+        build_nested_constraints(; nested_constraints, operators_by_degree=_get_ops(operators))
     else
         # Convert binary/unary to generic format for backwards compatibility
         operators_tuple = (unary_operators, binary_operators)
@@ -858,7 +893,7 @@ $(OPTION_DESCRIPTIONS)
             # For generic degree interface, constraints should be handled by the generic function
             # Don't set bin_constraints/una_constraints as they shouldn't be used
             all_operators = Set()
-            for ops in operators.ops
+            for ops in _get_ops(operators)
                 for op in ops
                     if op ∈ all_operators
                         error(
@@ -914,14 +949,17 @@ $(OPTION_DESCRIPTIONS)
         node_type = @something(node_type, default_node_type(expression_type))
     end
 
-    node_type = with_max_degree_from_context(node_type, user_provided_operators, operators)
+    node_type = with_max_degree_from_context(
+        node_type, user_provided_operators, operators, constraints
+    )
 
     operators = if user_provided_operators && operators isa OperatorEnum
         # Apply opmap to user-provided operators (e.g., log -> safe_log)
-        mapped_operators_by_degree = ntuple(length(operators.ops)) do i
-            map(opmap, operators.ops[i])
+        ops = _get_ops(operators)
+        mapped_operators_by_degree = ntuple(length(ops)) do i
+            map(opmap, ops[i])
         end
-        OperatorEnum(mapped_operators_by_degree)
+        _construct_op_enum(mapped_operators_by_degree)
     else
         operators
     end
@@ -932,7 +970,7 @@ $(OPTION_DESCRIPTIONS)
             "When using user_provided_operators=true, use the 'constraints' parameter instead of 'una_constraints' and 'bin_constraints'"
         )
 
-        build_constraints(; constraints, operators_by_degree=operators.ops)
+        build_constraints(; constraints, operators_by_degree=_get_ops(operators))
     else
         # Convert binary/unary to generic format for backwards compatibility
         build_constraints(;
@@ -949,7 +987,7 @@ $(OPTION_DESCRIPTIONS)
             complexity_of_variables,
             complexity_of_constants,
             if user_provided_operators
-                operators.ops
+                _get_ops(operators)
             else
                 (unary_operators, binary_operators)
             end,
@@ -1037,7 +1075,7 @@ $(OPTION_DESCRIPTIONS)
             output_directory
         end
 
-    nops = map(length, operators.ops)
+    nops = map(length, _get_ops(operators))
 
     options = Options{
         typeof(complexity_mapping),
@@ -1055,6 +1093,7 @@ $(OPTION_DESCRIPTIONS)
         print_precision,
     }(
         operators,
+        constraints,
         op_constraints,
         _nested_constraints,
         complexity_mapping,
@@ -1140,7 +1179,7 @@ function default_options(@nospecialize(version::Union{VersionNumber,Nothing} = n
         version < v"1.0.0" &&
         return (;
             # Creating the Search Space
-            operators=OperatorEnum(((), (+, -, /, *))),
+            operators=_construct_op_enum(((), (+, -, /, *))),
             maxsize=20,
             # Setting the Search Size
             populations=15,
@@ -1189,7 +1228,7 @@ function default_options(@nospecialize(version::Union{VersionNumber,Nothing} = n
 
     defaults = (;
         # Creating the Search Space
-        operators=OperatorEnum(((), (+, -, /, *))),
+        operators=_construct_op_enum(((), (+, -, /, *))),
         maxsize=30,
         # Setting the Search Size
         populations=31,

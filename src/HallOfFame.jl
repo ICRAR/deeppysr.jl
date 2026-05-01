@@ -1,7 +1,7 @@
 module HallOfFameModule
 
 using StyledStrings: @styled_str
-using DynamicExpressions: AbstractExpression, string_tree, get_tree, get_child
+using DynamicExpressions: AbstractExpression, string_tree, get_tree
 using ..UtilsModule: split_string, AnnotatedIOBuffer, dump_buffer
 using ..CoreModule:
     AbstractOptions, Dataset, DATA_TYPE, LOSS_TYPE, relu, create_expression, init_value
@@ -308,6 +308,15 @@ function update_stable_subtrees!(
     return nothing
 end
 
+function _get_child(node, i)
+    if i == 1
+        return node.l
+    elseif i == 2
+        return node.r
+    end
+    error("Invalid child index")
+end
+
 function count_subtrees!(counts, tree, options)
     # Only count sub-trees with at least one operator to avoid protecting simple constants/variables too much
     # unless they are very frequent.
@@ -318,7 +327,7 @@ function count_subtrees!(counts, tree, options)
         counts[s] = get(counts, s, 0) + 1
     end
     for i in 1:t.degree
-        count_subtrees!(counts, get_child(t, i), options)
+        count_subtrees!(counts, _get_child(t, i), options)
     end
     return nothing
 end

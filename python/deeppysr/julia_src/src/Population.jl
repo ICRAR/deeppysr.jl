@@ -2,8 +2,8 @@ module PopulationModule
 
 using StatsBase: StatsBase
 using DispatchDoctor: @unstable
-using DynamicExpressions: AbstractExpression, string_tree, parse_expression, with_type_parameters
-using ..CoreModule: AbstractOptions, Options, Dataset, RecordType, DATA_TYPE, LOSS_TYPE
+using DynamicExpressions: AbstractExpression, string_tree, parse_expression, with_type_parameters, Node
+using ..CoreModule: AbstractOptions, Options, Dataset, RecordType, DATA_TYPE, LOSS_TYPE, create_expression, plus
 using ..ComplexityModule: compute_complexity
 using ..LossFunctionsModule: eval_cost, update_baseline_loss!
 using ..AdaptiveParsimonyModule: RunningSearchStatistics
@@ -58,20 +58,28 @@ function Population(
 
     # Seed first member to use all features (e.g., x1 + x2 + ...)
     if nfeatures > 0 && hasproperty(options, :variable_prune_max) && options.variable_prune_max > 0.0
-        varnames = dataset.variable_names[1:nfeatures]
-        guess = join(varnames, " + ")
-        parsed = parse_expression(
-            guess;
-            operators=options.operators,
-            variable_names=dataset.variable_names,
-            node_type=with_type_parameters(options.node_type, T),
-            expression_type=options.expression_type,
-        )
         try
-            seed_member = PopMember(dataset, parsed, options; parent=-1, deterministic=options.deterministic)
-            members[1] = seed_member
-        catch
-            # If parsing fails for whatever reason, fall back to random population
+            # We construct the tree manually to avoid issues with `parse_expression`
+            # and to ensure it's always valid regardless of operator names.
+            # We search for the "+" operator in binary operators.
+            binops = if hasfield(typeof(options.operators), :binops)
+                options.operators.binops
+            else
+                options.operators.ops[2]
+            end
+            plus_idx = findfirst(op -> op == (+) || op == plus, binops)
+            if plus_idx !== nothing
+                tree = Node(T; feature=1)
+                for i in 2:nfeatures
+                    tree = Node(plus_idx, tree, Node(T; feature=i))
+                end
+                ex = create_expression(tree, options, dataset)
+                seed_member = PopMember(dataset, ex, options; parent=-1, deterministic=options.deterministic)
+                members[1] = seed_member
+            end
+        catch e
+            # If seeding fails for whatever reason, fall back to random population
+            @warn "Failed to seed population with all features: $e. Using default initialization."
         end
     end
 

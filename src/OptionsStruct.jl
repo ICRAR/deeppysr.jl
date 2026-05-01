@@ -190,6 +190,7 @@ struct Options{
     print_precision,
 } <: AbstractOptions
     operators::OP
+    constraints::Union{Tuple,AbstractVector,Dict,Nothing}
     op_constraints::OP_CONSTRAINTS
     nested_constraints::Union{Vector{Tuple{Int,Int,Vector{Tuple{Int,Int,Int}}}},Nothing}
     complexity_mapping::CM
@@ -304,7 +305,7 @@ end
     type_parameters = O.parameters
     fields = Any[:(getfield(options, $(QuoteNode(k)))) for k in fieldnames(O)]
     quote
-        Options{$(type_parameters[1]),$(OP),$(type_parameters[3:end]...)}($(fields...))
+        Options{$(type_parameters[1]),$(OP),$(type_parameters[3:end])...}($(fields...))
     end
 end
 

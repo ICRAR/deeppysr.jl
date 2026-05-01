@@ -629,7 +629,7 @@ end
     stdin_reader = watch_stream(options.input_stream)
 
     record = RecordType()
-    @recorder record["options"] = "$(options)"
+    # @recorder record["options"] = "$(options)"
 
     nout = length(datasets)
     example_dataset = first(datasets)

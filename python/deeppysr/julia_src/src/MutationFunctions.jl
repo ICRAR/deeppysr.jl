@@ -12,10 +12,7 @@ using DynamicExpressions:
     set_node!,
     count_nodes,
     has_constants,
-    has_operators,
-    get_child,
-    set_child!,
-    max_degree
+    has_operators
 using ..CoreModule: AbstractOptions, DATA_TYPE, init_value, sample_value
 
 import ..CoreModule: mutate_value
@@ -74,6 +71,24 @@ function random_node(
     return rand(rng, NodeSampler(; tree, filter))
 end
 
+function _get_child(node, i)
+    if i == 1
+        return node.l
+    elseif i == 2
+        return node.r
+    end
+    error("Invalid child index")
+end
+function _set_child!(node, child, i)
+    if i == 1
+        node.l = child
+    elseif i == 2
+        node.r = child
+    else
+        error("Invalid child index")
+    end
+end
+
 """Swap operands in operators"""
 function swap_operands(ex::AbstractExpression, rng::AbstractRNG=default_rng())
     tree, context = get_contents_for_mutation(ex, rng)
@@ -88,10 +103,10 @@ function swap_operands(tree::AbstractNode, rng::AbstractRNG=default_rng())
     deg = node.degree
     i1 = rand(rng, 1:deg)
     i2 = deg == 2 ? (i1 == 1 ? 2 : 1) : rand(rng, filter(!=(i1), 1:deg))
-    n1 = get_child(node, i1)
-    n2 = get_child(node, i2)
-    set_child!(node, n2, i1)
-    set_child!(node, n1, i2)
+    n1 = _get_child(node, i1)
+    n2 = _get_child(node, i2)
+    _set_child!(node, n2, i1)
+    _set_child!(node, n1, i2)
     return tree
 end
 
@@ -373,13 +388,13 @@ function delete_random_op!(tree::AbstractExpressionNode, rng::AbstractRNG=defaul
 
     node = rand(rng, NodeSampler(; tree, filter=t -> t.degree > 0))
     carry_idx = rand(rng, 1:(node.degree))
-    carry = get_child(node, carry_idx)
+    carry = _get_child(node, carry_idx)
 
     if node === tree
         return carry
     else
         parent, idx = _find_parent(tree, node)
-        set_child!(parent, carry, idx)
+        _set_child!(parent, carry, idx)
         return tree
     end
 end
@@ -535,14 +550,14 @@ function crossover_trees(
     if i1 == 0
         t1 = copy(n2)
     else
-        set_child!(p1, copy(n2), i1)
+        _set_child!(p1, copy(n2), i1)
     end
 
     # splice n1 into t2
     if i2 == 0
         t2 = n1
     else
-        set_child!(p2, n1, i2)
+        _set_child!(p2, n1, i2)
     end
 
     return t1, t2
@@ -577,7 +592,7 @@ function form_random_connection!(tree::AbstractNode, rng::AbstractRNG=default_rn
     end
 
     i = rand(rng, 1:(parent.degree))
-    set_child!(parent, new_child, i)
+    _set_child!(parent, new_child, i)
     return tree
 end
 
@@ -589,7 +604,7 @@ function break_random_connection!(tree::AbstractNode, rng::AbstractRNG=default_r
     tree.degree == 0 && return tree
     parent = rand(rng, NodeSampler(; tree, filter=t -> t.degree != 0))
     i = rand(rng, 1:(parent.degree))
-    set_child!(parent, copy(get_child(parent, i)), i)
+    _set_child!(parent, copy(_get_child(parent, i)), i)
     return tree
 end
 
@@ -610,7 +625,7 @@ function _find_parent(tree::N, node::N) where {N<:AbstractNode}
     finished = any(tree) do t
         if t.degree > 0
             for i in 1:(t.degree)
-                if get_child(t, i) === node
+                if _get_child(t, i) === node
                     r[] = (t, i)
                     return true
                 end
@@ -623,7 +638,7 @@ function _find_parent(tree::N, node::N) where {N<:AbstractNode}
 end
 
 function _valid_rotation_root(tree::AbstractNode)
-    return tree.degree > 0 && any(i -> get_child(tree, i).degree > 0, 1:(tree.degree))
+    return tree.degree > 0 && any(i -> _get_child(tree, i).degree > 0, 1:(tree.degree))
 end
 
 function randomly_rotate_tree!(ex::AbstractExpression, rng::AbstractRNG=default_rng())
@@ -648,17 +663,17 @@ function randomly_rotate_tree!(tree::AbstractExpressionNode, rng::AbstractRNG=de
         (_parent, _root_idx, _root)
     end
 
-    pivot_idx = rand(rng, [i for i in 1:(root.degree) if get_child(root, i).degree > 0])
-    pivot = get_child(root, pivot_idx)
+    pivot_idx = rand(rng, [i for i in 1:(root.degree) if _get_child(root, i).degree > 0])
+    pivot = _get_child(root, pivot_idx)
     grand_child_idx = rand(rng, 1:(pivot.degree))
-    grand_child = get_child(pivot, grand_child_idx)
-    set_child!(root, grand_child, pivot_idx)
-    set_child!(pivot, root, grand_child_idx)
+    grand_child = _get_child(pivot, grand_child_idx)
+    _set_child!(root, grand_child, pivot_idx)
+    _set_child!(pivot, root, grand_child_idx)
 
     if rotate_at_root
         return pivot
     else
-        set_child!(parent, pivot, root_idx)
+        _set_child!(parent, pivot, root_idx)
         return tree
     end
 end
