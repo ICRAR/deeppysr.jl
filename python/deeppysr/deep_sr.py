@@ -22,7 +22,7 @@ class DeepPySR:
         pareto_r2_weight = 1.0,
         batching = False,
         batch_size = 50,
-        warm_start=False,
+        warm_start=True,
         **pysr_kwargs
     ):
         self.deeppysr_path = deeppysr_path or os.environ.get("DEEPPYSR_PATH")
