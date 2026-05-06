@@ -271,7 +271,7 @@ class DeepPySR:
             "max_layers", "output_dir", "decimal", "stopping_score", "relationships_", 
             "pareto_lambda", "pareto_r2_weight", "deeppysr_path",
             "variable_prune_max", "variable_prune_start", "variable_prune_ramp",
-            "batching", "batch_size", "warm_start"
+            "batching", "batch_size"
         ]:
             params.pop(p, None)
         
@@ -320,13 +320,6 @@ class DeepPySR:
         except (ImportError, ValueError):
             from deeppysr import PySRRegressor
 
-        if params.get("verbosity", 0) > 0:
-            try:
-                import deeppysr
-                print(f"[DeepPySR] Using internal deeppysr from: {os.path.abspath(deeppysr.__file__)}")
-            except ImportError:
-                print(f"[DeepPySR] Using internal deeppysr")
-        
         use_cached_model = False
         # For deeppysr, warm start is handled internally by PySRRegressor via its
         # own _warm_state_ cache; we still cache the model object so that state
@@ -638,7 +631,17 @@ class DeepPySR:
 
         self.n_features_in_ = X_input_all.shape[1]
         ensure_output_dir(self.output_dir)
-        self.relationships_ = []
+        
+        # If not warm_start, reset relationships
+        if not self.warm_start:
+            self.relationships_ = []
+        else:
+             # In warm_start mode, we might want to clear old relationships
+             # to avoid duplicates if we are re-fitting the same layers.
+             # However, we only re-fit if the queue is empty.
+             # For now, let's keep it simple: always start fresh relationships
+             # but the UNDERLYING models are warm-started.
+             self.relationships_ = []
         
         # Initialize queue with all targets
         queue = []
