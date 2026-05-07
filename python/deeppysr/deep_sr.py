@@ -649,6 +649,10 @@ class DeepPySR:
             # Fit all root targets together
             print(f"--- Fitting root targets {self.target_name_} at layer 1 ---")
             try:
+                # Guard against 0 features for root targets
+                if X_input_all.shape[1] == 0:
+                     raise ValueError("Cannot fit model with 0 features.")
+
                 multi_results = self._fit_provider(X_input_all, y_input, self.target_name_)
                 for target_name in self.target_name_:
                     results = multi_results[target_name]
@@ -659,6 +663,9 @@ class DeepPySR:
                 print(f"Error modeling root targets: {e}")
                 raise e
         else:
+            # Guard against 0 features for root target
+            if X_input_all.shape[1] == 0:
+                 raise ValueError("Cannot fit model with 0 features.")
             queue.append((self.target_name_, y_input, 1, None))
             
         processed_targets = set()
@@ -701,6 +708,13 @@ class DeepPySR:
                         pass
 
                 cols = [j for j in range(X_input_all.shape[1]) if j != idx and j != parent_idx]
+                
+                # Guard against 0 features: if no features are left (e.g. single feature data where we exclude itself),
+                # we skip fitting this target as it can't be decomposed further.
+                if not cols:
+                    print(f"Skipping {target_name} at layer {layer}: no features left to fit.")
+                    continue
+
                 X_fit = X_input_all[:, cols]
 
                 multi_results = self._fit_provider(X_fit, target_y, target_name)
