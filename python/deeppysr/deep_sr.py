@@ -8,7 +8,7 @@ import pandas as pd
 import numpy as np
 import sympy as sp
 from sklearn.exceptions import ConvergenceWarning
-from sklearn.metrics import r2_score
+from sklearn.metrics import r2_score, f1_score
 from .deep_utils import is_redundant, ensure_output_dir, plot_n_layer_graph, plot_circlize
 
 class DeepPySR:
@@ -23,10 +23,12 @@ class DeepPySR:
         batching = False,
         batch_size = 50,
         warm_start=True,
+        extra_constants=None,
         **pysr_kwargs
     ):
         self.deeppysr_path = deeppysr_path or os.environ.get("DEEPPYSR_PATH")
         self.warm_start = warm_start
+        self.extra_constants = extra_constants
         self.pysr_kwargs = pysr_kwargs
 
         self.decimal = 2
@@ -56,6 +58,7 @@ class DeepPySR:
             "batching": self.batching,
             "batch_size": self.batch_size,
             "warm_start": self.warm_start,
+            "extra_constants": self.extra_constants,
         }
         params.update(self.pysr_kwargs)
         return params
@@ -91,6 +94,29 @@ class DeepPySR:
         
         # Sort relationships by layer in descending order to evaluate dependencies first
         sorted_rels = sorted(self.relationships_, key=lambda x: x['layer'], reverse=True)
+        
+        # If there are multiple relationships for the same target and layer (due to grid search),
+        # select the best one based on R2 (regression) or F1 (classification).
+        # We group by (target, layer) and pick the best.
+        best_rels = {}
+        for rel in sorted_rels:
+            key = (rel['target'], rel['layer'])
+            if key not in best_rels:
+                best_rels[key] = rel
+            else:
+                current_best = best_rels[key]
+                # Determine if it's classification for this target
+                # We can use the presence of F1 or some other heuristic
+                is_classification = rel.get('f1', 0) > 0 or current_best.get('f1', 0) > 0
+                
+                if is_classification:
+                    if rel.get('f1', 0) > current_best.get('f1', 0):
+                        best_rels[key] = rel
+                else:
+                    if rel.get('r2', -np.inf) > current_best.get('r2', -np.inf):
+                        best_rels[key] = rel
+        
+        sorted_rels = sorted(best_rels.values(), key=lambda x: x['layer'], reverse=True)
         
         # If index is provided, we need to override the root target's relationship
         if index is not None and self.equations_ is not None:
@@ -286,7 +312,7 @@ class DeepPySR:
             known_pysr_args.update({"random_state", "output_directory"})
             
             # Filter params
-            params = {k: v for k, v in params.items() if k in known_pysr_args}
+            params = {k: v for k, v in params.items() if k in known_pysr_args or k == "extra_constants"}
         except Exception:
             pass
 
@@ -476,6 +502,17 @@ class DeepPySR:
                                 y_pred, y_pred_eval = prediction_cache[cache_key]
 
                             r2 = r2_score(cur_y_fit, y_pred_eval)
+                            
+                            # Calculate F1 score for classification
+                            try:
+                                # We assume it's classification if y is binary or multiclass integers
+                                if len(np.unique(cur_y_fit)) <= 10: # Heuristic for classification
+                                    f1 = f1_score(cur_y_fit, y_pred_eval, average='weighted')
+                                else:
+                                    f1 = 0.0
+                            except Exception:
+                                f1 = 0.0
+
                             complexity = eqs.iloc[idx].get("complexity", 1)
 
                             safe_r2 = max(0.0001, r2)
@@ -496,6 +533,13 @@ class DeepPySR:
 
                     best = eqs.iloc[best_idx]
                     formula = str(best["equation"]) if "equation" in best else str(best.get("sympy_format", ""))
+                    
+                    # Pre-process formula to replace constant functions with symbols for sp.sympify
+                    if self.extra_constants:
+                        import re
+                        for const_name in self.extra_constants:
+                            clean_name = const_name.replace('-', '_')
+                            formula = re.sub(rf'\b{clean_name}\([^)]+\)', clean_name, formula)
 
                     try:
                         # model.sympy(best_idx) might need target for multi-output
@@ -523,6 +567,7 @@ class DeepPySR:
                         "loss": float(best.get("loss", 1e10)),
                         "complexity": int(best.get("complexity", -1)),
                         "r2": best_r2,
+                        "f1": f1,
                         "pareto_r2_weight": r2w,
                         "pareto_lambda": lam
                     })
@@ -534,6 +579,15 @@ class DeepPySR:
         """Processes results from _fit_provider and updates relationships and queue."""
         is_root = (isinstance(self.target_name_, list) and target_name in self.target_name_) or \
                   (not isinstance(self.target_name_, list) and target_name == self.target_name_)
+
+        # Identify the best result for queue propagation (highest R2 or F1)
+        best_res_idx = 0
+        if results:
+            is_classification = any(r.get("f1", 0) > 0 for r in results)
+            if is_classification:
+                best_res_idx = max(range(len(results)), key=lambda i: results[i].get("f1", -np.inf))
+            else:
+                best_res_idx = max(range(len(results)), key=lambda i: results[i].get("r2", -np.inf))
 
         for i, res in enumerate(results):
             sym_expr = res["sym_expr"]
@@ -556,6 +610,16 @@ class DeepPySR:
             # Internal deeppysr uses x0, x1 in sym_expr because of its internal conversion
             # of our provided x1, x2.
             # So we map x0 -> x{cols[0]}, x1 -> x{cols[1]}
+
+            # Replace our custom constants with their original names before mapping variables
+            if self.extra_constants:
+                for const_name in self.extra_constants:
+                    clean_name = const_name.replace('-', '_')
+                    # The sym_expr might have these as functions (since they were unary operators)
+                    # We want to replace them with the symbol of the constant
+                    for func in sym_expr.atoms(sp.Function):
+                        if str(func.func) == clean_name:
+                            sym_expr = sym_expr.xreplace({func: sp.Symbol(clean_name)})
             
             mapping = {}
             for k in range(len(cols)):
@@ -565,6 +629,7 @@ class DeepPySR:
                 sym_expr = sym_expr.xreplace(mapping)
 
             involved = sorted({str(s) for s in sym_expr.free_symbols}) if hasattr(sym_expr, "free_symbols") else []
+            is_best = (i == best_res_idx)
             is_primary = (i == 0)
 
             if is_primary and is_redundant(target_name, sym_expr, self.relationships_, layer=layer):
@@ -585,18 +650,19 @@ class DeepPySR:
                 "loss": loss,
                 "complexity": complexity,
                 "r2": r2,
+                "f1": res.get("f1", 0.0),
                 "pareto_r2_weight": r2w,
                 "pareto_lambda": lam
             }
 
-            if is_primary and not is_root and score < self.stopping_score:
+            if is_best and not is_root and score < self.stopping_score:
                 print(f"Goal reached for {target_name} (score={score:.2f} < {self.stopping_score}). Leaf node.")
                 self.relationships_.append(relationship)
                 continue
 
             self.relationships_.append(relationship)
 
-            if is_primary and layer < self.max_layers:
+            if is_best and layer < self.max_layers:
                 for vname in involved:
                     try:
                         v_idx = int(vname[1:])
@@ -728,21 +794,26 @@ class DeepPySR:
                 raise e
 
         self.save_relationships()
-        # Populate equations_ with the best relationship (highest R2 and highest score) for the root target
+        # Populate equations_ with the best relationship (highest R2/F1 and highest score) for the root target
         if self.relationships_:
             root_name = self.target_name_[0] if isinstance(self.target_name_, list) else self.target_name_
             root_rels = [r for r in self.relationships_ if r['target'] == root_name]
             if root_rels:
-                # Select the one with highest R2 and the one with highest score
-                best_r2_rel = max(root_rels, key=lambda x: x.get('r2', -np.inf))
+                # Select the one with highest R2 or F1
+                is_classification = any(r.get('f1', 0) > 0 for r in root_rels)
+                if is_classification:
+                    best_metric_rel = max(root_rels, key=lambda x: x.get('f1', -np.inf))
+                else:
+                    best_metric_rel = max(root_rels, key=lambda x: x.get('r2', -np.inf))
+                
                 best_score_rel = max(root_rels, key=lambda x: x.get('score', -np.inf))
                 
                 # Use a unique list of candidate relationships
                 candidates = []
-                # First one is highest R2
-                candidates.append(best_r2_rel)
+                # First one is highest metric (R2 or F1)
+                candidates.append(best_metric_rel)
                 # Second one is highest score, if different
-                if best_score_rel["formula"] != best_r2_rel["formula"]:
+                if best_score_rel["formula"] != best_metric_rel["formula"]:
                     candidates.append(best_score_rel)
                 
                 # We create a DataFrame that PySR expects for equations_
@@ -753,12 +824,13 @@ class DeepPySR:
                         "loss": rel["loss"],
                         "score": rel["score"],
                         "complexity": rel["complexity"],
-                        "r2": rel.get("r2", 0.0)
+                        "r2": rel.get("r2", 0.0),
+                        "f1": rel.get("f1", 0.0)
                     }
                     for rel in candidates
                 ])
-                # For user convenience, also set a single best equation string attribute (the one with highest R2)
-                self._equation = best_r2_rel["formula"]
+                # For user convenience, also set a single best equation string attribute (the one with highest metric)
+                self._equation = best_metric_rel["formula"]
                 
                 # These attributes are often checked by PySR or scikit-learn
                 self.nout_ = len(self.target_name_) if isinstance(self.target_name_, list) else 1
@@ -822,7 +894,7 @@ class DeepPySR:
     def save_relationships(self, filename="relationships.csv"):
         path = os.path.join(self.output_dir, filename)
         mapped_rels = self._get_mapped_relationships()
-        columns = ["layer", "target", "formula", "involved", "score", "r2", "loss", "complexity", "pareto_r2_weight", "pareto_lambda"]
+        columns = ["layer", "target", "formula", "involved", "score", "r2", "f1", "loss", "complexity", "pareto_r2_weight", "pareto_lambda"]
         with open(path, "w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=columns)
             writer.writeheader()

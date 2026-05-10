@@ -208,6 +208,7 @@ class PySRRegressor:
         "variable_prune_max": 0.6,
         "denoise": False,
         "select_k_features": None,
+        "extra_constants": None,
     }
 
     def __init__(self, *args, **kwargs):
@@ -235,6 +236,50 @@ class PySRRegressor:
             self.binary_operators = ["+", "*", "/", "-"]
         if self.unary_operators is None:
             self.unary_operators = ["cos", "exp"]
+
+        # Handle extra constants
+        self._constant_map = {
+            "pi": 3.141592653589793,
+            "e": 2.718281828459045,
+            "euler_gamma": 0.5772156649015329,
+            "c": 299792458.0,
+            "G": 6.67430e-11,
+            "h": 6.62607015e-34,
+            "Na": 6.02214076e23,
+            "R": 8.314462618,
+        }
+        # Add aliases for constants
+        self._constant_map.update({
+            "euler": self._constant_map["euler_gamma"],
+            "euler-mascheroni": self._constant_map["euler_gamma"],
+            "speed_of_light": self._constant_map["c"],
+            "gravitational_constant": self._constant_map["G"],
+            "planck_constant": self._constant_map["h"],
+            "avogadro": self._constant_map["Na"],
+            "avogadro_number": self._constant_map["Na"],
+            "ideal_gas_constant": self._constant_map["R"],
+        })
+
+        if self.extra_constants:
+            # We add them as unary operators that return the constant value
+            # This is a common way to inject fixed constants into the search
+            for const_name in self.extra_constants:
+                if const_name in self._constant_map:
+                    val = self._constant_map[const_name]
+                    # and ensure the operator name is a valid Julia identifier
+                    julia_op_name = const_name.replace('-', '_')
+                    op_def = f"{julia_op_name}(x) = convert(typeof(x), {val})"
+                    if op_def not in self.unary_operators:
+                        self.unary_operators.append(op_def)
+                    
+                    # Update complexity of our constant operators to 0 
+                    # so that __const_pi(x) has total complexity 1 (same as a variable or constant)
+                    if self.complexity_of_operators is None:
+                        self.complexity_of_operators = {}
+                    self.complexity_of_operators[op_def] = 0
+                else:
+                    import warnings
+                    warnings.warn(f"Constant '{const_name}' not found in predefined constants. Skipping.")
 
         # store any additional keys for later forwarding to Julia
         self.kwargs = kwargs
@@ -364,7 +409,7 @@ class PySRRegressor:
                     jl_val = int(val)
                 
                 items.append(jl.Pair(jl_op, jl_val))
-            return jl.vect(*items)
+            return jl.seval("vcat")(items)
 
         def format_complexity(complexity):
             if complexity is None:
@@ -379,7 +424,7 @@ class PySRRegressor:
                         except:
                             pass
                     items.append(jl.Pair(jl_op, float(val)))
-                return jl.vect(*items)
+                return jl.seval("vcat")(items)
             return complexity
 
         def format_optimizer_options(options):
@@ -679,6 +724,16 @@ class PySRRegressor:
             equation_df = self.equations_
         
         equation_str = equation_df.loc[index]["equation"]
+        
+        # Replace our custom constants with their original names before sympification
+        if self.extra_constants:
+            import re
+            for const_name in self.extra_constants:
+                clean_name = const_name.replace('-', '_')
+                # The equation string from Julia will have pi(x1)
+                # We want to replace it with pi
+                equation_str = re.sub(rf'\b{clean_name}\([^)]+\)', clean_name, equation_str)
+
         import sympy as sp
         # Try to parse the equation string into a sympy expression
         # DeepPySR string format might need some cleanup for sympy
