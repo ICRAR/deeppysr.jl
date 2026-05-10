@@ -24,11 +24,13 @@ class DeepPySR:
         batch_size = 50,
         warm_start=True,
         extra_constants=None,
+        extra_constants_tolerance=1e-2,
         **pysr_kwargs
     ):
         self.deeppysr_path = deeppysr_path or os.environ.get("DEEPPYSR_PATH")
         self.warm_start = warm_start
         self.extra_constants = extra_constants
+        self.extra_constants_tolerance = extra_constants_tolerance
         self.pysr_kwargs = pysr_kwargs
 
         self.decimal = 2
@@ -59,6 +61,7 @@ class DeepPySR:
             "batch_size": self.batch_size,
             "warm_start": self.warm_start,
             "extra_constants": self.extra_constants,
+            "extra_constants_tolerance": self.extra_constants_tolerance,
         }
         params.update(self.pysr_kwargs)
         return params
@@ -91,6 +94,21 @@ class DeepPySR:
         # Create a dictionary to store values of intermediate variables
         # Initialize with input features
         values = {f"x{i}": X_input[:, i] for i in range(X_input.shape[1])}
+
+        # Also initialize with extra constants if provided
+        if self.extra_constants:
+            try:
+                from .sr import PySRRegressor
+                reg = PySRRegressor()
+                const_map = reg._constant_map
+            except ImportError:
+                const_map = {}
+            
+            for const_name in self.extra_constants:
+                clean_name = const_name.replace('-', '_')
+                if clean_name in const_map:
+                    # Broadcast constant to input shape
+                    values[clean_name] = np.full(X_input.shape[0], const_map[clean_name])
         
         # Sort relationships by layer in descending order to evaluate dependencies first
         sorted_rels = sorted(self.relationships_, key=lambda x: x['layer'], reverse=True)
@@ -539,7 +557,9 @@ class DeepPySR:
                         import re
                         for const_name in self.extra_constants:
                             clean_name = const_name.replace('-', '_')
-                            formula = re.sub(rf'\b{clean_name}\([^)]+\)', clean_name, formula)
+                            # Match clean_name followed by balanced parentheses
+                            # We use a simple non-greedy match for now, as nested parentheses in constant calls are unlikely
+                            formula = re.sub(rf'\b{clean_name}\s*\([^)]+\)', clean_name, formula)
 
                     try:
                         # model.sympy(best_idx) might need target for multi-output
@@ -602,24 +622,38 @@ class DeepPySR:
             if not hasattr(sym_expr, "xreplace"):
                 sym_expr = sp.sympify(sym_expr)
 
-            # Round coefficients
-            if hasattr(sym_expr, "atoms"):
-                for n in list(sym_expr.atoms(sp.Number)):
-                    sym_expr = sym_expr.xreplace({n: sp.Float(round(float(n), self.decimal))})
-
-            # Internal deeppysr uses x0, x1 in sym_expr because of its internal conversion
-            # of our provided x1, x2.
-            # So we map x0 -> x{cols[0]}, x1 -> x{cols[1]}
-
             # Replace our custom constants with their original names before mapping variables
             if self.extra_constants:
+                # Pre-fetch constants for speed
+                # PySRRegressor is imported in _fit_provider but we might not have it here easily
+                # Let's use a dummy to get the map if needed, or just define it here.
+                # Actually PySRRegressor is in .sr
+                try:
+                    from .sr import PySRRegressor
+                    reg = PySRRegressor()
+                    const_map = reg._constant_map
+                except ImportError:
+                    const_map = {}
+
                 for const_name in self.extra_constants:
                     clean_name = const_name.replace('-', '_')
-                    # The sym_expr might have these as functions (since they were unary operators)
-                    # We want to replace them with the symbol of the constant
+                    # 1. Replace the unary operator function versions
                     for func in sym_expr.atoms(sp.Function):
                         if str(func.func) == clean_name:
                             sym_expr = sym_expr.xreplace({func: sp.Symbol(clean_name)})
+                    
+                    # 2. Encourage found constants by replacing them if they are close
+                    if clean_name in const_map:
+                        target_val = const_map[clean_name]
+                        for n in sym_expr.atoms(sp.Number):
+                            val = float(n)
+                            if abs(val - target_val) < self.extra_constants_tolerance * max(1.0, abs(target_val)):
+                                sym_expr = sym_expr.xreplace({n: sp.Symbol(clean_name)})
+
+            # Round remaining coefficients
+            if hasattr(sym_expr, "atoms"):
+                for n in list(sym_expr.atoms(sp.Number)):
+                    sym_expr = sym_expr.xreplace({n: sp.Float(round(float(n), self.decimal))})
             
             mapping = {}
             for k in range(len(cols)):
@@ -922,10 +956,28 @@ class DeepPySR:
         # We only filter if the relationship has these keys (old models might not)
         if mapped_rels and "pareto_r2_weight" in mapped_rels[0]:
             filtered_rels = []
-            # If there are multiple relationships for the same target, we pick the one matching r2w/lam
-            for rel in mapped_rels:
-                if rel.get("pareto_r2_weight") == r2w and rel.get("pareto_lambda") == lam:
-                    filtered_rels.append(rel)
+            
+            # If multiple weights were used, we might want to pick the best one overall
+            # if specific r2w/lam were not requested in the plot call.
+            use_best_overall = (pareto_r2_weight is None and pareto_lambda is None and 
+                                (isinstance(self.pareto_r2_weight, list) or isinstance(self.pareto_lambda, list)))
+
+            if use_best_overall:
+                # Group by target and pick best for each
+                targets = set(r["target"] for r in mapped_rels)
+                for t in targets:
+                    target_rels = [r for r in mapped_rels if r["target"] == t]
+                    is_classification = any(r.get("f1", 0) > 0 for r in target_rels)
+                    if is_classification:
+                        best = max(target_rels, key=lambda r: r.get("f1", -np.inf))
+                    else:
+                        best = max(target_rels, key=lambda r: r.get("r2", -np.inf))
+                    filtered_rels.append(best)
+            else:
+                # If there are multiple relationships for the same target, we pick the one matching r2w/lam
+                for rel in mapped_rels:
+                    if rel.get("pareto_r2_weight") == r2w and rel.get("pareto_lambda") == lam:
+                        filtered_rels.append(rel)
             
             mapped_rels = filtered_rels
 
@@ -950,9 +1002,25 @@ class DeepPySR:
         # Filter relationships based on the specified r2w and lambda
         if mapped_rels and "pareto_r2_weight" in mapped_rels[0]:
             filtered_rels = []
-            for rel in mapped_rels:
-                if rel.get("pareto_r2_weight") == r2w and rel.get("pareto_lambda") == lam:
-                    filtered_rels.append(rel)
+            
+            use_best_overall = (pareto_r2_weight is None and pareto_lambda is None and 
+                                (isinstance(self.pareto_r2_weight, list) or isinstance(self.pareto_lambda, list)))
+
+            if use_best_overall:
+                # Group by target and pick best for each
+                targets = set(r["target"] for r in mapped_rels)
+                for t in targets:
+                    target_rels = [r for r in mapped_rels if r["target"] == t]
+                    is_classification = any(r.get("f1", 0) > 0 for r in target_rels)
+                    if is_classification:
+                        best = max(target_rels, key=lambda r: r.get("f1", -np.inf))
+                    else:
+                        best = max(target_rels, key=lambda r: r.get("r2", -np.inf))
+                    filtered_rels.append(best)
+            else:
+                for rel in mapped_rels:
+                    if rel.get("pareto_r2_weight") == r2w and rel.get("pareto_lambda") == lam:
+                        filtered_rels.append(rel)
             mapped_rels = filtered_rels
 
         if not mapped_rels and (not feature_names):
@@ -976,7 +1044,23 @@ class DeepPySR:
             matches = [r for r in self.relationships_ if r['target'] == target]
             if not matches:
                 return None
+            
             if "pareto_r2_weight" in matches[0]:
+                # If specific weights are provided in the call, use them
+                if pareto_r2_weight is not None or pareto_lambda is not None:
+                    for m in matches:
+                        if m.get("pareto_r2_weight") == r2w and m.get("pareto_lambda") == lam:
+                            return m
+                
+                # Otherwise, if we have multiple weights in self, pick the best one
+                if isinstance(self.pareto_r2_weight, list) or isinstance(self.pareto_lambda, list):
+                    is_classification = any(r.get("f1", 0) > 0 for r in matches)
+                    if is_classification:
+                        return max(matches, key=lambda r: r.get("f1", -np.inf))
+                    else:
+                        return max(matches, key=lambda r: r.get("r2", -np.inf))
+                
+                # Standard case: single weights
                 for m in matches:
                     if m.get("pareto_r2_weight") == r2w and m.get("pareto_lambda") == lam:
                         return m
