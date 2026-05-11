@@ -7,6 +7,46 @@ import inspect
 import pandas as pd
 import numpy as np
 import sympy as sp
+
+# Patch SymPy's imageset handler to fix KeyError: b_ in older SymPy versions
+# See: https://github.com/sympy/sympy/issues/25330
+try:
+    import sympy.sets.handlers.functions as sshf
+    from sympy import Lambda, S, Wild, Float, Dummy
+    
+    # Identify the specific handler for (Lambda, Integers)
+    # This might vary depending on SymPy version's multipledispatch setup
+    _handler = sshf._set_function.dispatch(Lambda, S.Integers.__class__)
+    
+    if _handler:
+        _old_handler = _handler
+        def _patched_handler(f, x):
+            try:
+                return _old_handler(f, x)
+            except KeyError as e:
+                # In some SymPy versions (like 1.12), the handler for (Lambda, Integers)
+                # fails with KeyError: b_ when b_ is missing from the match dict.
+                if str(e).strip("'") in ('b', 'b_'):
+                    expr = f.expr
+                    n = f.variables[0]
+                    a_ = Wild('a', exclude=[n])
+                    b_ = Wild('b', exclude=[n])
+                    match = expr.match(a_*n + b_)
+                    if match:
+                        val_a = match.get(a_)
+                        val_b = match.get(b_, S.Zero)
+                        if val_a and not val_a.atoms(Float) and not val_b.atoms(Float):
+                            from sympy import ImageSet
+                            return ImageSet(Lambda(n, a_*n + b_), x).xreplace(match)
+                    raise
+                raise
+        
+        # We need to re-register the patched handler. 
+        # Since it's multipledispatch, we can just register it again.
+        sshf._set_function.register(Lambda, S.Integers.__class__)(_patched_handler)
+except Exception:
+    pass
+
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.metrics import r2_score, f1_score
 from .deep_utils import is_redundant, ensure_output_dir, plot_n_layer_graph, plot_circlize
