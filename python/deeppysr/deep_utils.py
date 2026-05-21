@@ -378,15 +378,15 @@ def plot_circlize(
         # Determine styling
         if v_name in roots_set:
             color = "#D32F2F" # Professional Dark Red
-            size = 120 # Reduced from 150
+            size = 200
             zorder = 5
         elif v_name in direct_to_roots:
             color = "#1976D2" # Professional Dark Blue
-            size = 80 # Reduced from 100
+            size = 140
             zorder = 4
         else:
             color = "#CFD8DC" # Subtle Gray-Blue
-            size = 40 # Reduced from 50
+            size = 80
             zorder = 3
 
         # Place the dot in the middle of the sector
@@ -455,7 +455,7 @@ def plot_circlize(
     
     ax_circos = fig.add_subplot(gs[0], projection="polar")
     circos.plotfig(ax=ax_circos)
-    ax_circos.set_title(f"DeepPySR: {target_variable}", fontsize=12, fontweight="bold", pad=20 + (added_size * 5))
+    ax_circos.set_title(f"DeepPySR: {target_variable}", fontsize=12, fontweight="bold", pad=-35 + (added_size * 5))
 
     ax_legend = fig.add_subplot(gs[1])
 
