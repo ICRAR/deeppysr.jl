@@ -5,16 +5,62 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "deeppysr"
 version = "0.1.0"
-description = "Python wrapper for DeepPySR"
+description = "Multi-layer symbolic regression with dynamic variable pruning — a Python wrapper for DeepPySR.jl"
 readme = "README.md"
-authors = [{name = "Fuling", email = "chenfuling725@gmail.com"}]
+authors = [{name = "Fuling Chen", email = "chenfuling725@gmail.com"}]
 license = {text = "MIT"}
+requires-python = ">=3.9"
 dependencies = [
-    "juliacall",
-    "numpy",
-    "pandas",
+    "juliacall>=0.9.23",
+    "numpy>=1.21",
+    "pandas>=1.3",
+    "sympy>=1.10",
+    "scikit-learn>=1.0",
 ]
-requires-python = ">=3.8"
+keywords = [
+    "symbolic regression",
+    "machine learning",
+    "genetic programming",
+    "equation discovery",
+    "interpretable AI",
+    "Julia",
+    "symbolic AI",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Julia",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Operating System :: OS Independent",
+]
+
+[project.optional-dependencies]
+examples = [
+    "matplotlib>=3.5",
+    "networkx>=2.6",
+    "scipy>=1.7",
+    "jupyter>=1.0",
+    "statsmodels>=0.13",
+]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov",
+    "black",
+    "ruff",
+]
+
+[project.urls]
+Homepage = "https://github.com/FulingChen/DeepPySR"
+Documentation = "https://github.com/FulingChen/DeepPySR#readme"
+"Bug Tracker" = "https://github.com/FulingChen/DeepPySR/issues"
 
 [tool.setuptools]
 package-dir = {"" = "python"}

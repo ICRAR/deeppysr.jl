@@ -73,7 +73,7 @@ class DeepPySR:
         self.extra_constants_tolerance = extra_constants_tolerance
         self.pysr_kwargs = pysr_kwargs
 
-        self.decimal = 2
+        # self.decimal = 2
         self.max_layers = max_layers
         self.output_dir = output_dir
         self.stopping_score = stopping_score
@@ -92,7 +92,7 @@ class DeepPySR:
         params = {
             "max_layers": self.max_layers,
             "output_dir": self.output_dir,
-            "decimal": self.decimal,
+            # "decimal": self.decimal,
             "stopping_score": self.stopping_score,
             "deeppysr_path": self.deeppysr_path,
             "pareto_lambda": self.pareto_lambda,
@@ -355,7 +355,7 @@ class DeepPySR:
 
         # Remove deepPySR specific params before passing to PySRRegressor
         for p in [
-            "max_layers", "output_dir", "decimal", "stopping_score", "relationships_", 
+            "max_layers", "output_dir", "stopping_score", "relationships_",
             "pareto_lambda", "pareto_r2_weight", "deeppysr_path",
             "variable_prune_max", "variable_prune_start", "variable_prune_ramp",
             "batching", "batch_size"
@@ -696,7 +696,7 @@ class DeepPySR:
             # Round remaining coefficients
             if hasattr(sym_expr, "atoms"):
                 for n in list(sym_expr.atoms(sp.Number)):
-                    sym_expr = sym_expr.xreplace({n: sp.Float(round(float(n), self.decimal))})
+                    sym_expr = sym_expr.xreplace({n: sp.Float(float(n))})
             
             mapping = {}
             for k in range(len(cols)):

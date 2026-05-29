@@ -1,155 +1,207 @@
 # DeepPySR
 
-**DeepPySR** searches for symbolic expressions which optimize a particular objective. It supports both standard symbolic regression and multi-layer symbolic regression. It also includes advanced features like dynamic variable pruning and adaptive parsimony to handle complex, high-dimensional datasets.
+**DeepPySR** discovers symbolic equations from data. It extends the `SymbolicRegression.jl`
+engine with multi-layer symbolic regression, dynamic variable pruning, and adaptive parsimony —
+making it practical on high-dimensional, noisy datasets.
 
 ---
 
-### What's New in DeepPySR?
+## Contents
 
-DeepPySR extends the core `SymbolicRegression.jl` with several powerful features designed for deeper searches and better feature selection:
-
-1.  **Multi-layer Symbolic Regression (`DeepPySR`)**:
-    Automatically discover hierarchical symbolic relationships. It decomposes complex problems into multiple layers: $y = f(g(X))$.
-2.  **Dynamic Variable Pruning**:
-    A scheduling mechanism that starts with many features and "squeezes" out less relevant ones during the search, performing automated feature selection.
-3.  **Adaptive Parsimony Scaling**:
-    Prevents population "bloat" by penalizing complexities that over-populate the search space, forcing the algorithm to explore new, diverse expression sizes.
-4.  **Integrated Visualization**:
-    Built-in tools to plot symbolic hierarchies as graphs or circular dependency maps.
-5.  **Seamless Python Integration**:
-    A revamped `deeppysr` Python package that works directly with Julia via `juliacall`, supporting `scikit-learn` workflows.
-
----
-
-<table>
-<thead>
-<tr>
-<th align="center">Language</th>
-<th align="center">Package</th>
-<th align="center">Documentation</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td align="center"><strong>Python</strong></td>
-<td align="center"><code>deeppysr</code></td>
-<td align="center"><a href="#python-quickstart-deeppysr">Quickstart</a></td>
-</tr>
-<tr>
-<td align="center"><strong>Julia</strong></td>
-<td align="center"><code>DeepPySR.jl</code></td>
-<td align="center"><a href="#julia-quickstart-deeppysrjl">Quickstart</a></td>
-</tr>
-</tbody>
-</table>
-
-[Cite this software](https://arxiv.org/abs/2305.01582)
+- [Features](#features)
+- [Installation](#installation)
+- [Python Quickstart](#python-quickstart)
+  - [Standard Regression (PySRRegressor)](#standard-regression-pysrregressor)
+  - [Multi-layer Regression (DeepPySR)](#multi-layer-regression-deeppysr)
+  - [Accuracy vs. Simplicity](#accuracy-vs-simplicity)
+  - [Visualisation](#visualisation)
+- [Example Notebooks](#example-notebooks)
+- [Julia Quickstart](#julia-quickstart)
+- [Key Parameters](#key-parameters)
+- [Code Structure](#code-structure)
+- [Citation](#citation)
 
 ---
 
-## Python Quickstart (deeppysr)
+## Features
 
-The `deeppysr` package provides a high-level Python interface to the DeepPySR engine, compatible with `scikit-learn`.
+| Feature | Description |
+|---------|-------------|
+| **Multi-layer Symbolic Regression** | Discovers hierarchical equations: $y = f(g(X))$ across multiple layers |
+| **Dynamic Variable Pruning** | Automatically eliminates irrelevant features during search |
+| **Adaptive Parsimony Scaling** | Prevents expression bloat; forces exploration of diverse sizes |
+| **Pareto Frontier Selection** | Balances accuracy vs. complexity; tune with `pareto_r2_weight` and `pareto_lambda` |
+| **Visualisation** | Plot discovered hierarchies as dependency graphs or circular maps |
+| **scikit-learn Compatible** | `fit` / `predict` interface; works in standard ML pipelines |
+| **SymPy Output** | Every discovered equation is available as a human-readable SymPy expression |
 
-### Installation
+---
+
+## Installation
+
+### 1. Install Julia (required)
 
 ```bash
+curl -fsSL https://install.julialang.org | sh
+```
+
+Verify: `julia --version` (requires ≥ 1.9).
+
+### 2. Install the Python package
+
+```bash
+# From PyPI
+pip install deeppysr
+
+# With notebook/plotting extras
+pip install "deeppysr[examples]"
+
+# From source (development install)
+git clone https://github.com/FulingChen/DeepPySR.git
+cd DeepPySR
 pip install -e .
 ```
 
-### Basic Usage (PySRRegressor)
+### First-run note
 
-```python
-from deeppysr import PySRRegressor
-import numpy as np
+The first `import deeppysr` triggers Julia precompilation (3–10 min, one-time only).
+Subsequent imports start in seconds.
 
-# Generate data
-X = np.random.randn(100, 5).astype(np.float32)
-y = 2 * np.cos(X[:, 3]) + X[:, 0]**2 - 2
-
-# Initialize and fit model
-model = PySRRegressor(
-    niterations=50,
-    binary_operators=["+", "*"],
-    unary_operators=["cos", "exp"],
-)
-model.fit(X, y)
-
-print(model.equations_)
+```bash
+python -c "import deeppysr"   # pre-warm the cache
 ```
 
-### Multi-layer Symbolic Regression (DeepPySR)
-
-`DeepPySR` allows for stacking multiple layers of symbolic regression to find more complex, hierarchical relationships.
-
-```python
-from deeppysr import DeepPySR
-import numpy as np
-
-X = np.random.randn(100, 5)
-y = np.cos(X[:, 0]) + X[:, 1]**2
-
-# Initialize DeepPySR with 2 layers
-model = DeepPySR(
-    max_layers=2,
-    niterations=10,
-    binary_operators=["+", "*"],
-    unary_operators=["cos", "exp"],
-)
-
-model.fit(X, y)
-print(model.sympy()) # View discovered multi-layer expressions
-
-### Choosing Accuracy vs. Simplicity
-
-You can use `pareto_lambda` and `pareto_r2_weight` to tune whether the algorithm favors more accurate (but complex) equations or simpler (but less accurate) ones.
-
-```python
-# Focus more on accuracy
-model_accurate = DeepPySR(
-    pareto_r2_weight=10.0,
-    pareto_lambda=0.0001
-)
-
-# Focus more on simplicity
-model_simple = DeepPySR(
-    pareto_r2_weight=1.0,
-    pareto_lambda=0.01
-)
-```
-
-# Visualize the discovered hierarchy
-model.plot("hierarchy.png")
-model.plot_circle("circle.png")
-```
-
-### Advanced Examples
-
-Explore the `examples/` and `demo/` directories for more advanced usage:
-
-- **`demo/demo_usage.py`**: Shows how to find hidden symbolic relationships in a 15-variable dataset using 4 layers.
-- **`demo/category_demo.py`**: Demonstrates using custom operators and symbolic conditions (like `Piecewise`) for categorical data.
+See [`INSTALL.md`](INSTALL.md) for troubleshooting and Docker setup.
 
 ---
 
-## Julia Quickstart (DeepPySR.jl)
+## Python Quickstart
 
-Install in Julia with:
+### Standard Regression (PySRRegressor)
 
-```julia
-using Pkg
-Pkg.add("DeepPySR")
+`PySRRegressor` searches for a single symbolic equation $y = f(X)$.
+
+```python
+import numpy as np
+from deeppysr import PySRRegressor
+
+X = np.random.randn(200, 5).astype(np.float32)
+y = 2 * np.cos(X[:, 3]) + X[:, 0] ** 2 - 2
+
+model = PySRRegressor(
+    binary_operators=["+", "-", "*", "/"],
+    unary_operators=["cos", "exp", "sin"],
+    niterations=60,
+    populations=20,
+    maxsize=20,
+    variable_names=["a", "b", "c", "d", "e"],
+)
+model.fit(X, y)
+
+# View the full Pareto front
+print(model.equations_[["complexity", "loss", "sympy_format"]])
+
+# Best equation as a SymPy expression
+print(model.sympy())          # e.g.  2*cos(d) + a**2 - 2
+
+# Predict
+y_pred = model.predict(X)
 ```
 
-### MLJ Interface
+### Multi-layer Regression (DeepPySR)
 
-The easiest way to use DeepPySR.jl is with [MLJ](https://github.com/alan-turing-institute/MLJ.jl).
+`DeepPySR` stacks symbolic regression across multiple layers to discover hierarchical
+relationships such as:
+
+$$z = g(x_1, x_2) \qquad y = f(z, x_3)$$
+
+```python
+import numpy as np
+from deeppysr import DeepPySR
+
+X = np.random.randn(300, 4).astype(np.float32)
+# Hidden structure: z = x1² + x2,  y = sin(z) + x3/(x4+1)
+z = X[:, 0] ** 2 + X[:, 1]
+y = np.sin(z) + X[:, 2] / (X[:, 3] + 1)
+
+model = DeepPySR(
+    max_layers=2,
+    binary_operators=["+", "-", "*", "/"],
+    unary_operators=["sin", "cos", "sqrt"],
+    niterations=60,
+    pareto_r2_weight=2.0,
+    pareto_lambda=0.005,
+    variable_names=["x1", "x2", "x3", "x4"],
+)
+model.fit(X, y)
+
+print(model.sympy())      # discovered layer formulas
+y_pred = model.predict(X)
+```
+
+### Accuracy vs. Simplicity
+
+Both `PySRRegressor` and `DeepPySR` expose a Pareto trade-off between accuracy and
+equation complexity via two parameters:
+
+| Parameter | Effect |
+|-----------|--------|
+| `pareto_r2_weight` | Higher → favour accuracy |
+| `pareto_lambda` | Higher → favour simplicity |
+
+```python
+# Prioritise accuracy
+model = DeepPySR(pareto_r2_weight=10.0, pareto_lambda=0.0001)
+
+# Prioritise simplicity
+model = DeepPySR(pareto_r2_weight=1.0,  pareto_lambda=0.01)
+```
+
+### Visualisation
+
+```python
+# Dependency graph (requires matplotlib + networkx)
+model.plot("hierarchy.png")
+
+# Circular dependency map
+model.plot_circle("circle.png")
+
+# Save discovered relationships to CSV
+model.save_relationships("relationships.csv")
+```
+
+---
+
+## Example Notebooks
+
+The [`examples/notebooks/`](examples/notebooks/) directory contains four runnable
+Jupyter notebooks:
+
+| Notebook | What it shows |
+|----------|--------------|
+| [`01_feynman_tests.ipynb`](examples/notebooks/01_feynman_tests.ipynb) | Recover Feynman physics equations (Coulomb, relativistic momentum, Boltzmann atmosphere) vs Random Forest / Gradient Boosting |
+| [`02_bodyfat_dataset.ipynb`](examples/notebooks/02_bodyfat_dataset.ipynb) | Predict body fat % — compare against Linear, Ridge, Lasso, RF, GBM; Pareto front plot |
+| [`03_classification_tests.ipynb`](examples/notebooks/03_classification_tests.ipynb) | Symbolic classification on Iris, Breast Cancer, Two Moons; decision boundary plots |
+| [`04_synthetic_variable_dependency.ipynb`](examples/notebooks/04_synthetic_variable_dependency.ipynb) | Variable dependency recovery with noise features; white noise robustness curve; two-layer `DeepPySR` |
+
+```bash
+pip install "deeppysr[examples]"
+jupyter notebook examples/notebooks/
+```
+
+---
+
+## Julia Quickstart
+
+DeepPySR.jl can also be used directly from Julia via the
+[MLJ](https://github.com/alan-turing-institute/MLJ.jl) interface.
 
 ```julia
+using Pkg; Pkg.add("DeepPySR")
+
 import DeepPySR: SRRegressor
 import MLJ: machine, fit!, predict, report
 
-# Dataset
 X = (a = rand(500), b = rand(500))
 y = @. 2 * cos(X.a * 23.5) - X.b ^ 2 + randn(500) * 1e-3
 
@@ -158,73 +210,16 @@ model = SRRegressor(
     binary_operators=[+, -, *],
     unary_operators=[cos],
 )
-
 mach = machine(model, X, y)
 fit!(mach)
+report(mach)          # view discovered equations
+predict(mach, X)      # make predictions
 ```
 
----
-
-**Contents**:
-
-- [Python Quickstart](#python-quickstart-deeppysr)
-- [Julia Quickstart](#julia-quickstart-deeppysrjl)
-  - [MLJ Interface](#mlj-interface)
-  - [Low-Level Interface](#low-level-interface)
-- [Constructing expressions](#constructing-expressions)
-- [Exporting to SymbolicUtils.jl](#exporting-to-symbolicutilsjl)
-- [Contributors ✨](#contributors-)
-- [Code structure](#code-structure)
-- [Search options](#search-options)
-
-You will notice that expressions are printed
-using the column names of our table. If,
-instead of a table-like object,
-a simple array is passed
-(e.g., `X=randn(100, 2)`),
-`x1, ..., xn` will be used for variable names.
-
-Let's look at the expressions discovered:
+### Low-level interface
 
 ```julia
-report(mach)
-```
-
-Finally, we can make predictions with the expressions
-on new data:
-
-```julia
-predict(mach, X)
-```
-
-This will make predictions using the expression
-selected by `model.selection_method`,
-which by default is a mix of accuracy and complexity.
-
-You can override this selection and select an equation from
-the Pareto front manually with:
-
-```julia
-predict(mach, (data=X, idx=2))
-```
-
-where here we choose to evaluate the second equation.
-
-For fitting multiple outputs, one can use `MultitargetSRRegressor`
-(and pass an array of indices to `idx` in `predict` for selecting specific equations).
-For a full list of options available to each regressor, see the [API page](https://ai.damtp.cam.ac.uk/symbolicregression/dev/api/).
-
-### Low-Level Interface
-
-The heart of DeepPySR.jl is the
-`equation_search` function.
-This takes a 2D array and attempts
-to model a 1D array using analytic functional forms.
-**Note:** unlike the MLJ interface,
-this assumes column-major input of shape [features, rows].
-
-```julia
-import DeepPySR: Options, equation_search
+import DeepPySR: Options, equation_search, calculate_pareto_frontier
 
 X = randn(2, 100)
 y = 2 * cos.(X[2, :]) + X[1, :] .^ 2 .- 2
@@ -232,133 +227,50 @@ y = 2 * cos.(X[2, :]) + X[1, :] .^ 2 .- 2
 options = Options(
     binary_operators=[+, *, /, -],
     unary_operators=[cos, exp],
-    populations=20
+    populations=20,
 )
 
-hall_of_fame = equation_search(
-    X, y, niterations=40, options=options,
-    parallelism=:multithreading
-)
-```
-
-You can view the resultant equations in the dominating Pareto front (best expression
-seen at each complexity) with:
-
-```julia
-import DeepPySR: calculate_pareto_frontier
+hall_of_fame = equation_search(X, y, niterations=40, options=options,
+                               parallelism=:multithreading)
 
 dominating = calculate_pareto_frontier(hall_of_fame)
 ```
 
-This is a vector of `PopMember` type - which contains the expression along with the cost.
-We can get the expressions with:
+---
 
-```julia
-trees = [member.tree for member in dominating]
-```
+## Key Parameters
 
-Each of these equations is an `Expression{T}` type for some constant type `T` (like `Float32`).
+These apply to both `PySRRegressor` and `DeepPySR` (passed through as `**kwargs`).
 
-These expression objects are callable – you can simply pass in data:
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `binary_operators` | `["+","*","/","-"]` | Allowed binary operations |
+| `unary_operators` | `["cos","exp"]` | Allowed unary operations |
+| `niterations` | `100` | Number of evolution iterations |
+| `populations` | `31` | Number of independent populations |
+| `maxsize` | `30` | Maximum expression tree size |
+| `parsimony` | `0.0` | Static complexity penalty |
+| `adaptive_parsimony_scaling` | `1040.0` | Dynamic bloat control |
+| `variable_prune_start` | `50` | Iteration to begin feature pruning |
+| `variable_prune_max` | `0.6` | Maximum fraction of features to prune |
+| `extra_constants` | `None` | Named constants to inject (`"pi"`, `"e"`, `"G"`, …) |
+| `warm_start` | `False` | Resume search from previous fit |
+| `parallelism` | `None` | `"multithreading"` or `"multiprocessing"` |
+| `timeout_in_seconds` | `None` | Hard wall-clock limit |
 
-```julia
-tree = trees[end]
-output = tree(X)
-```
+`DeepPySR`-specific:
 
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `max_layers` | `1` | Maximum number of symbolic layers |
+| `pareto_r2_weight` | `1.0` | Weight on R² in Pareto score |
+| `pareto_lambda` | `0.001` | Complexity penalty in Pareto score |
+| `stopping_score` | `2` | Stop a layer search when score exceeds this |
+| `output_dir` | `"outputs/deepPySR"` | Where to save intermediate results |
 
-## Constructing expressions
+---
 
-Expressions are represented under-the-hood as the `Node` type which is developed
-in the [DynamicExpressions.jl](https://github.com/SymbolicML/DynamicExpressions.jl/) package.
-The `Expression` type wraps this and includes metadata about operators and variable names.
-
-You can manipulate and construct expressions directly. For example:
-
-```julia
-using DeepPySR: Options, Expression, Node
-
-options = Options(;
-    binary_operators=[+, -, *, /], unary_operators=[cos, exp, sin]
-)
-operators = options.operators
-variable_names = ["x1", "x2", "x3"]
-x1, x2, x3 = [Expression(Node(Float64; feature=i); operators, variable_names) for i=1:3]
-
-tree = cos(x1 - 3.2 * x2) - x1 * x1
-```
-
-This tree has `Float64` constants, so the type of the entire tree
-will be promoted to `Node{Float64}`.
-
-We can convert all constants (recursively) to `Float32`:
-
-```julia
-float32_tree = convert(Expression{Float32}, tree)
-```
-
-We can then evaluate this tree on a dataset:
-
-```julia
-X = rand(Float32, 3, 100)
-
-tree(X)
-```
-
-This callable format is the easy-to-use version which will
-automatically set all values to NaN if there were any
-Inf or NaN during evaluation. You can call the raw evaluation
-method with `eval_tree_array`:
-
-```julia
-output, did_succeed = eval_tree_array(tree, X)
-```
-
-where `did_succeed` explicitly declares whether the evaluation was successful.
-
-## Exporting to SymbolicUtils.jl
-
-We can view the equations in the dominating
-Pareto frontier with:
-
-```julia
-dominating = calculate_pareto_frontier(hall_of_fame)
-```
-
-We can convert the best equation
-to [SymbolicUtils.jl](https://github.com/JuliaSymbolics/SymbolicUtils.jl)
-with the following function:
-
-```julia
-import DeepPySR: node_to_symbolic
-
-eqn = node_to_symbolic(dominating[end].tree)
-println(simplify(eqn*5 + 3))
-```
-
-We can also print out the full pareto frontier like so:
-
-```julia
-import DeepPySR: compute_complexity, string_tree
-
-println("Complexity\tMSE\tEquation")
-
-for member in dominating
-    complexity = compute_complexity(member, options)
-    loss = member.loss
-    string = string_tree(member.tree, options)
-
-    println("$(complexity)\t$(loss)\t$(string)")
-end
-```
-
-
-## Code structure
-
-DeepPySR.jl is organized roughly as follows.
-Rounded rectangles indicate objects, and rectangles indicate functions.
-
-> (if you can't see this diagram being rendered, try pasting it into [mermaid-js.github.io/mermaid-live-editor](https://mermaid-js.github.io/mermaid-live-editor))
+## Code Structure
 
 ```mermaid
 flowchart TB
@@ -373,173 +285,42 @@ flowchart TB
         IP --> p2
         subgraph p1[Thread 1]
             direction LR
-            pop1([Population])
-            pop1 --> src[s_r_cycle]
-            src --> opt[optimize_and_simplify_population]
+            pop1([Population]) --> src[s_r_cycle]
+            src --> opt[optimize_and_simplify]
             opt --> pop1
         end
         subgraph p2[Thread 2]
             direction LR
-            pop2([Population])
-            pop2 --> src2[s_r_cycle]
-            src2 --> opt2[optimize_and_simplify_population]
+            pop2([Population]) --> src2[s_r_cycle]
+            src2 --> opt2[optimize_and_simplify]
             opt2 --> pop2
         end
-        pop1 --> hof
+        pop1 --> hof([HallOfFame])
         pop2 --> hof
-        hof([HallOfFame])
-        hof --> migration
+        hof --> migration[migrate!]
         pop1 <-.-> migration
         pop2 <-.-> migration
-        migration[migrate!]
     end
     ES --> output([HallOfFame])
 ```
 
-The `HallOfFame` objects store the expressions with the lowest loss seen at each complexity.
+The `HallOfFame` stores the best expression found at each complexity level,
+forming the Pareto frontier returned to the user.
 
-The dependency structure of the code itself is as follows:
+---
 
-```mermaid
-stateDiagram-v2
-    AdaptiveParsimony --> Mutate
-    AdaptiveParsimony --> Population
-    AdaptiveParsimony --> RegularizedEvolution
-    AdaptiveParsimony --> SearchUtils
-    AdaptiveParsimony --> SingleIteration
-    AdaptiveParsimony --> DeepPySR
-    CheckConstraints --> Mutate
-    CheckConstraints --> DeepPySR
-    Complexity --> CheckConstraints
-    Complexity --> HallOfFame
-    Complexity --> LossFunctions
-    Complexity --> MLJInterface
-    Complexity --> Mutate
-    Complexity --> PopMember
-    Complexity --> Population
-    Complexity --> SearchUtils
-    Complexity --> SingleIteration
-    Complexity --> DeepPySR
-    ConstantOptimization --> ExpressionBuilder
-    ConstantOptimization --> Mutate
-    ConstantOptimization --> SingleIteration
-    Core --> AdaptiveParsimony
-    Core --> CheckConstraints
-    Core --> Complexity
-    Core --> ConstantOptimization
-    Core --> DimensionalAnalysis
-    Core --> ExpressionBuilder
-    Core --> ExpressionBuilder
-    Core --> HallOfFame
-    Core --> InterfaceDynamicExpressions
-    Core --> LossFunctions
-    Core --> MLJInterface
-    Core --> Migration
-    Core --> Mutate
-    Core --> MutationFunctions
-    Core --> PopMember
-    Core --> Population
-    Core --> Recorder
-    Core --> RegularizedEvolution
-    Core --> SearchUtils
-    Core --> SingleIteration
-    Core --> DeepPySR
-    Dataset --> Core
-    DimensionalAnalysis --> LossFunctions
-    ExpressionBuilder --> DeepPySR
-    HallOfFame --> ExpressionBuilder
-    HallOfFame --> MLJInterface
-    HallOfFame --> SearchUtils
-    HallOfFame --> SingleIteration
-    HallOfFame --> DeepPySR
-    HallOfFame --> deprecates
-    InterfaceDynamicExpressions --> ExpressionBuilder
-    InterfaceDynamicExpressions --> HallOfFame
-    InterfaceDynamicExpressions --> LossFunctions
-    InterfaceDynamicExpressions --> DeepPySR
-    InterfaceDynamicQuantities --> Dataset
-    InterfaceDynamicQuantities --> MLJInterface
-    LossFunctions --> ConstantOptimization
-    LossFunctions --> ExpressionBuilder
-    LossFunctions --> ExpressionBuilder
-    LossFunctions --> Mutate
-    LossFunctions --> PopMember
-    LossFunctions --> Population
-    LossFunctions --> SingleIteration
-    LossFunctions --> DeepPySR
-    MLJInterface --> DeepPySR
-    Migration --> DeepPySR
-    Mutate --> RegularizedEvolution
-    MutationFunctions --> ExpressionBuilder
-    MutationFunctions --> Mutate
-    MutationFunctions --> Population
-    MutationFunctions --> DeepPySR
-    MutationFunctions --> deprecates
-    MutationWeights --> Core
-    MutationWeights --> Options
-    MutationWeights --> OptionsStruct
-    Operators --> Core
-    Operators --> Options
-    Options --> Core
-    OptionsStruct --> Core
-    OptionsStruct --> Options
-    OptionsStruct --> Options
-    PopMember --> ConstantOptimization
-    PopMember --> ExpressionBuilder
-    PopMember --> HallOfFame
-    PopMember --> Migration
-    PopMember --> Mutate
-    PopMember --> Population
-    PopMember --> SearchUtils
-    PopMember --> SingleIteration
-    PopMember --> DeepPySR
-    Population --> ExpressionBuilder
-    Population --> Migration
-    Population --> RegularizedEvolution
-    Population --> SearchUtils
-    Population --> SingleIteration
-    Population --> DeepPySR
-    ProgramConstants --> Core
-    ProgramConstants --> Dataset
-    ProgramConstants --> Operators
-    ProgressBars --> SearchUtils
-    ProgressBars --> DeepPySR
-    Recorder --> Mutate
-    Recorder --> RegularizedEvolution
-    Recorder --> SingleIteration
-    Recorder --> DeepPySR
-    RegularizedEvolution --> SingleIteration
-    SearchUtils --> DeepPySR
-    SingleIteration --> DeepPySR
-    Utils --> ConstantOptimization
-    Utils --> Dataset
-    Utils --> DimensionalAnalysis
-    Utils --> HallOfFame
-    Utils --> InterfaceDynamicExpressions
-    Utils --> MLJInterface
-    Utils --> Migration
-    Utils --> Operators
-    Utils --> Options
-    Utils --> PopMember
-    Utils --> Population
-    Utils --> RegularizedEvolution
-    Utils --> SearchUtils
-    Utils --> SingleIteration
-    Utils --> DeepPySR
+## Citation
+
+If you use DeepPySR in your research, please cite:
+
+```bibtex
+@misc{deeppysr2023,
+  title  = {DeepPySR: Multi-layer Symbolic Regression},
+  author = {Fuling Chen},
+  year   = {2023},
+  url    = {https://github.com/FulingChen/DeepPySR}
+}
 ```
 
-Bash command to generate dependency structure from `src` directory (requires `vim-stream`):
-
-```bash
-echo 'stateDiagram-v2'
-IFS=$'\n'
-for f in *.jl; do
-    for line in $(cat $f | grep -e 'import \.\.' -e 'import \.' -e 'using \.' -e 'using \.\.'); do
-        echo $(echo $line | vims -s 'dwf:d$' -t '%s/^\.*//g' '%s/Module//g') $(basename "$f" .jl);
-    done;
-done | vims -l 'f a--> ' | sort
-```
-
-## Search options
-
-See https://ai.damtp.cam.ac.uk/symbolicregression/stable/api/#Options
+The underlying engine is built on
+[SymbolicRegression.jl](https://github.com/MilesCranmer/SymbolicRegression.jl).
