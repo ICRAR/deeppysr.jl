@@ -182,7 +182,6 @@ Jupyter notebooks:
 | [`01_feynman_tests.ipynb`](examples/notebooks/01_feynman_tests.ipynb) | Recover Feynman physics equations (Coulomb, relativistic momentum, Boltzmann atmosphere) vs Random Forest / Gradient Boosting |
 | [`02_bodyfat_dataset.ipynb`](examples/notebooks/02_bodyfat_dataset.ipynb) | Predict body fat % — compare against Linear, Ridge, Lasso, RF, GBM; Pareto front plot |
 | [`03_classification_tests.ipynb`](examples/notebooks/03_classification_tests.ipynb) | Symbolic classification on Iris, Breast Cancer, Two Moons; decision boundary plots |
-| [`04_synthetic_variable_dependency.ipynb`](examples/notebooks/04_synthetic_variable_dependency.ipynb) | Variable dependency recovery with noise features; white noise robustness curve; two-layer `DeepPySR` |
 
 ```bash
 pip install "deeppysr[examples]"
