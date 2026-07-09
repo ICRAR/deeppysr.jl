@@ -58,9 +58,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/FulingChen/DeepPySR"
-Documentation = "https://github.com/FulingChen/DeepPySR#readme"
-"Bug Tracker" = "https://github.com/FulingChen/DeepPySR/issues"
+Homepage = "https://github.com/ICRAR/deeppysr.jl"
+Documentation = "https://github.com/ICRAR/deeppysr.jl#readme"
+"Bug Tracker" = "https://github.com/ICRAR/deeppysr.jl/issues"
 
 [tool.setuptools]
 package-dir = {"" = "python"}

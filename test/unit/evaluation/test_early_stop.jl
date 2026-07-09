@@ -25,7 +25,7 @@ end
     using DeepPySR
     using Random
 
-    # Regression test for https://github.com/MilesCranmer/DeepPySR.jl/issues/178
+    # Regression test for https://github.com/MilesCranmer/SymbolicRegression.jl/issues/178
 
     rng = MersenneTwister(42)
     X = randn(rng, 2, 10)

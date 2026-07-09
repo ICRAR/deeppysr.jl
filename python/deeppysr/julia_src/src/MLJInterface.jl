@@ -650,7 +650,7 @@ MMI.metadata_pkg(
     AbstractSymbolicRegressor;
     name="DeepPySR",
     uuid="8254be44-1295-4e6a-a16d-46603ac705cb",
-    url="https://github.com/MilesCranmer/DeepPySR.jl",
+    url="https://github.com/ICRAR/deeppysr.jl",
     julia=true,
     license="Apache-2.0",
     is_wrapper=false,

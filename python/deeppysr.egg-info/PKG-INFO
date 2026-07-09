@@ -4,9 +4,9 @@ Version: 0.1.0
 Summary: Multi-layer symbolic regression with dynamic variable pruning — a Python wrapper for DeepPySR.jl
 Author-email: Fuling Chen <chenfuling725@gmail.com>
 License: MIT
-Project-URL: Homepage, https://github.com/FulingChen/DeepPySR
-Project-URL: Documentation, https://github.com/FulingChen/DeepPySR#readme
-Project-URL: Bug Tracker, https://github.com/FulingChen/DeepPySR/issues
+Project-URL: Homepage, https://github.com/ICRAR/deeppysr.jl
+Project-URL: Documentation, https://github.com/ICRAR/deeppysr.jl#readme
+Project-URL: Bug Tracker, https://github.com/ICRAR/deeppysr.jl/issues
 Keywords: symbolic regression,machine learning,genetic programming,equation discovery,interpretable AI,Julia,symbolic AI
 Classifier: Development Status :: 3 - Alpha
 Classifier: Intended Audience :: Science/Research

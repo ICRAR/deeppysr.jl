@@ -52,8 +52,8 @@ pip install deeppysr
 ### From source (development install)
 
 ```bash
-git clone https://github.com/FulingChen/DeepPySR.git
-cd DeepPySR
+git clone https://github.com/ICRAR/deeppysr.jl.git
+cd deeppysr.jl
 pip install -e .
 ```
 

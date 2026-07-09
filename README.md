@@ -57,8 +57,8 @@ pip install deeppysr
 pip install "deeppysr[examples]"
 
 # From source (development install)
-git clone https://github.com/FulingChen/DeepPySR.git
-cd DeepPySR
+git clone https://github.com/ICRAR/deeppysr.jl.git
+cd deeppysr.jl
 pip install -e .
 ```
 
@@ -313,11 +313,11 @@ forming the Pareto frontier returned to the user.
 If you use DeepPySR in your research, please cite:
 
 ```bibtex
-@misc{deeppysr2023,
-  title  = {DeepPySR: Multi-layer Symbolic Regression},
-  author = {Fuling Chen},
-  year   = {2023},
-  url    = {https://github.com/FulingChen/DeepPySR}
+@misc{chen2026deeppysr,
+  title  = {DeepPySR - A Symbolic Regression Framework with Dynamic Pruning, Pareto Selection, and Hierarchical Composition for Real-World Scientific Discovery},
+  author = {Chen, Fuling and Vinsen, Kevin and Melton, Phillip and Huang, Rae-Chi},
+  year   = {2026},
+  note   = {arXiv preprint, URL to be added}
 }
 ```
 

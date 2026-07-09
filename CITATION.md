@@ -1,10 +1,21 @@
 # Citing
 
-To cite DeepPySR.jl or PySR, please use the following BibTeX entry:
+If you use DeepPySR.jl in your research, please cite:
+
+```bibtex
+@misc{chen2026deeppysr,
+    title  = {DeepPySR - A Symbolic Regression Framework with Dynamic Pruning, Pareto Selection, and Hierarchical Composition for Real-World Scientific Discovery},
+    author = {Chen, Fuling and Vinsen, Kevin and Melton, Phillip and Huang, Rae-Chi},
+    year   = {2026},
+    note   = {arXiv preprint, URL to be added},
+}
+```
+
+DeepPySR.jl builds on `SymbolicRegression.jl` and `PySR`. To cite the underlying engine, please also use the following BibTeX entry:
 
 ```bibtex
 @misc{cranmerInterpretableMachineLearning2023,
-    title = {Interpretable {Machine} {Learning} for {Science} with {PySR} and {DeepPySR}.jl},
+    title = {Interpretable {Machine} {Learning} for {Science} with {PySR} and {SymbolicRegression}.jl},
     url = {http://arxiv.org/abs/2305.01582},
     doi = {10.48550/arXiv.2305.01582},
     urldate = {2023-07-17},
