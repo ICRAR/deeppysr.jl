@@ -1,10 +1,12 @@
 import os
 import re
+import math
 import numpy as np
 import sympy as sp
 import matplotlib.pyplot as plt
 import networkx as nx
 from pycirclize import Circos
+from pycirclize.utils.plot import get_label_params_by_rad
 
 def ensure_output_dir(path: str = "outputs") -> str:
     os.makedirs(path, exist_ok=True)
@@ -392,22 +394,25 @@ def plot_circlize(
         # Place the dot in the middle of the sector
         node_track.scatter([5], [97.5], color=color, s=size, edgecolors="black", lw=0.5, zorder=zorder)
 
-        # Add labels outside the track
-        # Use target_variable instead of "y"
+        # Add labels outside the track, anchored at their inner edge so text
+        # always extends outward from the circle (never into it).
         label = display_names.get(v_name, v_name)
         if v_name == "y":
             label = target_variable
 
-        # Adaptive radius and smaller font size
-        label_radius = 105
-        # Determine orientation: vertical for long labels, horizontal for very short ones?
-        # User requested they all appear outside for the dots, from start till end.
-        # "Vertical" in pycirclize means it points outwards radially.
-        orientation = "vertical"
+        # Place the inner edge of each label just outside the dots (r=97.5).
+        label_radius = 104
 
-        # Smaller font size as requested (was 10, now 8)
-        # We can also adjust the figure size based on the longest label
-        node_track.text(label, x=5, r=label_radius, size=8, weight="bold", orientation=orientation)
+        # get_label_params_by_rad returns ha, va, rotation, rotation_mode="anchor"
+        # for outer=True.  With rotation_mode="anchor" the ha anchor stays fixed
+        # at label_radius, so text extends radially outward — never into the circle.
+        rad = sector.x_to_rad(5)
+        label_params = get_label_params_by_rad(rad, "vertical", outer=True)
+
+        # adjust_rotation=False: skip pycirclize's own rotation logic since we
+        # supply the full params (including rotation_mode) ourselves.
+        node_track.text(label, x=5, r=label_radius, size=8, weight="bold",
+                        adjust_rotation=False, **label_params)
 
     # 5. Draw Relationship Links
     for rel in relationships:
@@ -455,7 +460,9 @@ def plot_circlize(
     
     ax_circos = fig.add_subplot(gs[0], projection="polar")
     circos.plotfig(ax=ax_circos)
-    ax_circos.set_title(f"DeepPySR: {target_variable}", fontsize=12, fontweight="bold", pad=-35 + (added_size * 5))
+    # Use fig.suptitle so the title sits above the full figure layout, above any
+    # labels that extend beyond the polar axes bounding box at the top.
+    fig.suptitle(f"DeepPySR: {target_variable}", fontsize=12, fontweight="bold", y=1.0)
 
     ax_legend = fig.add_subplot(gs[1])
 
