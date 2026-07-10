@@ -43,12 +43,6 @@ julia --version   # should print e.g. julia version 1.11.x
 
 ## 2. Install deeppysr
 
-### From PyPI (once published)
-
-```bash
-pip install deeppysr
-```
-
 ### From source (development install)
 
 ```bash
@@ -153,7 +147,7 @@ Create a clean virtual environment:
 python -m venv .venv
 source .venv/bin/activate   # Linux / macOS
 .\.venv\Scripts\activate    # Windows
-pip install deeppysr
+pip install -e .
 ```
 
 ---
@@ -174,7 +168,8 @@ ENV PATH="/root/.juliaup/bin:$PATH"
 
 WORKDIR /app
 COPY . .
-RUN pip install --no-cache-dir ".[examples]"
+RUN pip install --no-cache-dir -e . && \
+    pip install --no-cache-dir matplotlib networkx scipy jupyter
 
 # Warm up Julia precompilation
 RUN python -c "import deeppysr"
@@ -185,7 +180,8 @@ RUN python -c "import deeppysr"
 ## 8. Updating
 
 ```bash
-pip install --upgrade deeppysr
+git pull
+pip install -e .
 ```
 
 After a major update, it is a good idea to clear Julia's precompilation cache so

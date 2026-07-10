@@ -18,7 +18,6 @@ making it practical on high-dimensional, noisy datasets.
 - [Example Notebooks](#example-notebooks)
 - [Julia Quickstart](#julia-quickstart)
 - [Key Parameters](#key-parameters)
-- [Code Structure](#code-structure)
 - [Citation](#citation)
 
 ---
@@ -50,12 +49,6 @@ Verify: `julia --version` (requires ≥ 1.9).
 ### 2. Install the Python package
 
 ```bash
-# From PyPI
-pip install deeppysr
-
-# With notebook/plotting extras
-pip install "deeppysr[examples]"
-
 # From source (development install)
 git clone https://github.com/ICRAR/deeppysr.jl.git
 cd deeppysr.jl
@@ -184,7 +177,7 @@ Jupyter notebooks:
 | [`03_classification_tests.ipynb`](examples/notebooks/03_classification_tests.ipynb) | Symbolic classification on Iris, Breast Cancer, Two Moons; decision boundary plots |
 
 ```bash
-pip install "deeppysr[examples]"
+pip install matplotlib networkx scipy jupyter
 jupyter notebook examples/notebooks/
 ```
 
@@ -269,48 +262,10 @@ These apply to both `PySRRegressor` and `DeepPySR` (passed through as `**kwargs`
 
 ---
 
-## Code Structure
-
-```mermaid
-flowchart TB
-    op([Options])
-    d([Dataset])
-    op --> ES
-    d --> ES
-    subgraph ES[equation_search]
-        direction TB
-        IP[sr_spawner]
-        IP --> p1
-        IP --> p2
-        subgraph p1[Thread 1]
-            direction LR
-            pop1([Population]) --> src[s_r_cycle]
-            src --> opt[optimize_and_simplify]
-            opt --> pop1
-        end
-        subgraph p2[Thread 2]
-            direction LR
-            pop2([Population]) --> src2[s_r_cycle]
-            src2 --> opt2[optimize_and_simplify]
-            opt2 --> pop2
-        end
-        pop1 --> hof([HallOfFame])
-        pop2 --> hof
-        hof --> migration[migrate!]
-        pop1 <-.-> migration
-        pop2 <-.-> migration
-    end
-    ES --> output([HallOfFame])
-```
-
-The `HallOfFame` stores the best expression found at each complexity level,
-forming the Pareto frontier returned to the user.
-
----
-
 ## Citation
 
-If you use DeepPySR in your research, please cite:
+If you use DeepPySR in your research, please cite both DeepPySR and the
+underlying PySR / SymbolicRegression.jl engine it builds on:
 
 ```bibtex
 @misc{chen2026deeppysr,
@@ -319,7 +274,11 @@ If you use DeepPySR in your research, please cite:
   year   = {2026},
   note   = {arXiv preprint, URL to be added}
 }
-```
 
-The underlying engine is built on
-[SymbolicRegression.jl](https://github.com/MilesCranmer/SymbolicRegression.jl).
+@article{cranmerInterpretableMachineLearning2023,
+  title   = {Interpretable Machine Learning for Science with PySR and SymbolicRegression.jl},
+  author  = {Miles Cranmer},
+  journal = {arXiv preprint arXiv:2305.01582},
+  year    = {2023}
+}
+```

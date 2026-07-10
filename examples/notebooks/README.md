@@ -17,8 +17,11 @@ discovered symbolic formula.
 ## Running the notebooks
 
 ```bash
-# Install dependencies
-pip install deeppysr matplotlib networkx scipy jupyter
+# Install deeppysr from source (from the repo root)
+pip install -e .
+
+# Install notebook dependencies
+pip install matplotlib networkx scipy jupyter
 
 # Launch
 jupyter notebook
