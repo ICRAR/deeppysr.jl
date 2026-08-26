@@ -357,7 +357,6 @@ class DeepPySR:
         for p in [
             "max_layers", "output_dir", "stopping_score", "relationships_",
             "pareto_lambda", "pareto_r2_weight", "deeppysr_path",
-            "variable_prune_max", "variable_prune_start", "variable_prune_ramp",
             "batching", "batch_size"
         ]:
             params.pop(p, None)
