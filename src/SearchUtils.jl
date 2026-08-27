@@ -601,6 +601,7 @@ Base.@kwdef struct SearchState{T,L,N<:AbstractExpression{T},WorkerOutputType,Cha
     record::Base.RefValue{RecordType}
     seed_members::Vector{Vector{PopMember{T,L,N}}}
     recorded_losses::Vector{Vector{L}}
+    iterations_done::Vector{Vector{Int}}
 end
 
 function save_to_file(

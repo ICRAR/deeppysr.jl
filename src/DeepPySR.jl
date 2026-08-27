@@ -306,7 +306,7 @@ using .HallOfFameModule:
 using .MutateModule: mutate!, condition_mutation_weights!, MutationResult
 using .SingleIterationModule: s_r_cycle, optimize_and_simplify_population
 using .ProgressBarsModule: WrappedProgressBar
-using .RecorderModule: @recorder, find_iteration_from_record
+using .RecorderModule: @recorder
 using .MigrationModule: migrate!
 using .SearchUtilsModule:
     AbstractSearchState,
@@ -708,6 +708,8 @@ end
 
     seed_members = [PopMember{T,L,NT}[] for j in 1:nout]
 
+    iterations_done = [[0 for i in 1:(options.populations)] for j in 1:nout]
+
     return SearchState{T,L,typeof(example_ex),WorkerOutputType,ChannelType}(;
         procs=procs,
         we_created_procs=we_created_procs,
@@ -727,6 +729,7 @@ end
         record=Ref(record),
         seed_members=seed_members,
         recorded_losses=recorded_losses,
+        iterations_done=iterations_done,
     )
 end
 function _initialize_search!(
@@ -869,7 +872,7 @@ function _warmup_search!(
                     options;
                     pop=i,
                     out=j,
-                    iteration=0,
+                    iteration=state.iterations_done[j][i],
                     ropt.verbosity,
                     cur_maxsize,
                     running_search_statistics=c_rss,
@@ -879,6 +882,7 @@ function _warmup_search!(
             worker_idx = worker_idx
         )
         state.worker_output[j][i] = updated_pop
+        state.iterations_done[j][i] += 1
     end
     return nothing
 end
@@ -1023,12 +1027,7 @@ function _main_search_loop!(
                 parallelism=ropt.parallelism,
                 state.procs,
             )
-            iteration = if options.use_recorder
-                key = "out$(j)_pop$(i)"
-                find_iteration_from_record(key, state.record[]) + 1
-            else
-                0
-            end
+            iteration = state.iterations_done[j][i]
 
             c_rss = deepcopy(state.all_running_search_statistics[j])
             in_pop = copy(cur_pop::Population{T,L,N})
@@ -1049,6 +1048,7 @@ function _main_search_loop!(
                 parallelism = ropt.parallelism,
                 worker_idx = worker_idx
             )
+            state.iterations_done[j][i] += 1
             if ropt.parallelism in (:multiprocessing, :multithreading)
                 state.tasks[j][i] = @filtered_async put!(
                     state.channels[j][i], fetch(state.worker_output[j][i])
