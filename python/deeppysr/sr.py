@@ -402,14 +402,34 @@ class PySRRegressor:
                     except:
                         pass
                 
-                # Convert value to Julia-friendly format (tuple of ints or single int)
+                # Build op => (a, b) / op => n inside Julia: a Julia Pair or
+                # Tuple returned to Python becomes a Python tuple, so only
+                # 1-element Vectors cross back, then get vcat-ed.
                 if isinstance(val, (tuple, list)):
-                    jl_val = jl.tuple(map(int, val))
+                    items.append(jl.seval("(op, a, b) -> Any[op => (a, b)]")(jl_op, *map(int, val)))
                 else:
-                    jl_val = int(val)
-                
-                items.append(jl.Pair(jl_op, jl_val))
-            return jl.seval("vcat")(items)
+                    items.append(jl.seval("(op, n) -> Any[op => n]")(jl_op, int(val)))
+            return jl.seval("vcat")(*items)
+
+        def format_nested_constraints(nested):
+            # {"exp": {"exp": 0, "/": 0}} -> [exp => [exp => 0, (/) => 0]], with
+            # operator names mapped to the same Julia functions the operator set
+            # uses (Options matches them by identity, so string keys never match).
+            if nested is None:
+                return jl.nothing
+            def jl_op(op):
+                f = full_op_map.get(op, op)
+                return jl.seval(f) if isinstance(f, str) else f
+            # A Julia Pair returned to Python becomes a Python tuple, so each
+            # pair is made inside Julia and returned in a 1-element Vector
+            # (Vectors stay Julia objects), then the Vectors are vcat-ed.
+            pair_vec = jl.seval("(a, b) -> Any[a => b]")
+            vcat = jl.seval("vcat")
+            outer = []
+            for op, inner in nested.items():
+                inner_vec = vcat(*[pair_vec(jl_op(k), int(v)) for k, v in inner.items()])
+                outer.append(pair_vec(jl_op(op), inner_vec))
+            return vcat(*outer)
 
         def format_complexity(complexity):
             if complexity is None:
@@ -497,7 +517,7 @@ class PySRRegressor:
             "perturbation_factor": to_f32(self.perturbation_factor),
             "mutation_weights": mutation_weights,
             "constraints": format_constraints(self.constraints),
-            "nested_constraints": to_jl(self.nested_constraints),
+            "nested_constraints": format_nested_constraints(self.nested_constraints),
             "elementwise_loss": to_cond(self.elementwise_loss),
             "loss_function": to_cond(self.loss_function),
             "loss_function_expression": to_cond(self.loss_function_expression),
