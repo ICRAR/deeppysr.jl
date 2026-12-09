@@ -244,7 +244,8 @@ These apply to both `PySRRegressor` and `DeepPySR` (passed through as `**kwargs`
 | `parsimony` | `0.0` | Static complexity penalty |
 | `adaptive_parsimony_scaling` | `1040.0` | Dynamic bloat control |
 | `variable_prune_start` | `50` | Iteration to begin feature pruning |
-| `variable_prune_max` | `0.6` | Maximum fraction of features to prune |
+| `variable_prune_ramp` | `150` | Iterations over which the pruning weight rises linearly to its maximum |
+| `variable_prune_max` | `0.6` | Multiplier on the `prune_variable` mutation weight reached at the end of the ramp; not a limit on how many features are pruned. `0` turns off the schedule and the all-inputs seed, and the mutation then runs at its base weight from the start |
 | `extra_constants` | `None` | Named constants to inject (`"pi"`, `"e"`, `"G"`, …) |
 | `warm_start` | `False` | Resume search from previous fit |
 | `parallelism` | `None` | `"multithreading"` or `"multiprocessing"` |

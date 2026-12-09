@@ -16,6 +16,10 @@ python/deeppysr/julia_src/ext/DeepPySREnzymeExt.jl
 python/deeppysr/julia_src/ext/DeepPySRJSON3Ext.jl
 python/deeppysr/julia_src/ext/DeepPySRMooncakeExt.jl
 python/deeppysr/julia_src/ext/DeepPySRSymbolicUtilsExt.jl
+python/deeppysr/julia_src/outputs/20260827_214637_VPYo4D/hall_of_fame.csv
+python/deeppysr/julia_src/outputs/20260827_214637_VPYo4D/hall_of_fame.csv.bak
+python/deeppysr/julia_src/outputs/20260827_214732_VPYo4D/hall_of_fame.csv
+python/deeppysr/julia_src/outputs/20260827_214732_VPYo4D/hall_of_fame.csv.bak
 python/deeppysr/julia_src/src/AdaptiveParsimony.jl
 python/deeppysr/julia_src/src/CheckConstraints.jl
 python/deeppysr/julia_src/src/Complexity.jl

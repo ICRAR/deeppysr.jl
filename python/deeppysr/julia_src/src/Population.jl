@@ -56,8 +56,12 @@ function Population(
         ) for _ in 1:population_size
     ]
 
-    # Seed first member to use all features (e.g., x1 + x2 + ...)
-    if nfeatures > 0 && hasproperty(options, :variable_prune_max) && options.variable_prune_max > 0.0
+    # Seed first member to use all features (e.g., x1 + x2 + ...). Only up to SEED_MAX_FEATURES variables:
+    # every earlier dataset (largest 2,017 variables) seeded this way. Beyond that the chain's depth overflows
+    # the stack in recursive tree functions (as on Arcene, 9,961 variables, whose runs therefore started from a
+    # random population), and a sum of thousands of variables is not a useful starting expression anyway, so
+    # larger problems start from the random population, as Arcene did.
+    if nfeatures > 0 && nfeatures <= SEED_MAX_FEATURES && hasproperty(options, :variable_prune_max) && options.variable_prune_max > 0.0
         try
             # We construct the tree manually to avoid issues with `parse_expression`
             # and to ensure it's always valid regardless of operator names.
@@ -85,6 +89,9 @@ function Population(
 
     return Population(members, population_size)
 end
+
+const SEED_MAX_FEATURES = 2048
+
 """
     Population(X::AbstractMatrix{T}, y::AbstractVector{T};
                population_size, nlength::Int=3,
